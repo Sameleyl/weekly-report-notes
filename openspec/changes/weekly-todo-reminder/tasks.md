@@ -9,7 +9,7 @@
 
 ## Phase 0：工程脚手架与依赖锁定（infra）
 
-- [ ] T0.1 初始化 electron-vite + TypeScript + Vue 3 工程
+- [x] T0.1 初始化 electron-vite + TypeScript + Vue 3 工程
   - Trace: D-CFG-001
   - 操作: add
   - 依赖: 无
@@ -20,7 +20,7 @@
     3. 渲染层 `webPreferences` 固定 `contextIsolation=true`、`nodeIntegration=false`、`sandbox=true`，CSP 写入 `default-src 'self'`。
   - 验收: `npm run dev` 打开空窗口无报错；`npm run test` 可启动（0 用例）；渲染层无法访问 `require`。
 
-- [ ] T0.2 配置 electron-builder 产出 Windows `.exe`
+- [x] T0.2 配置 electron-builder 产出 Windows `.exe`
   - Trace: D-CFG-002
   - 操作: config
   - 依赖: T0.1
@@ -31,7 +31,7 @@
     3. 产物命名 `周报便签-Setup-${version}.exe`，输出 `dist/`。
   - 验收: `npm run build:win` 在 `dist/` 生成安装 `.exe`；安装后可从开始菜单启动（安装验收见 T10.3）。
 
-- [ ] T0.3 依赖主/小版本锁定
+- [x] T0.3 依赖主/小版本锁定
   - Trace: D-DECISION-002
   - 操作: config
   - 依赖: 无（建议在 T0.1 落 `package.json` 前执行）
@@ -46,7 +46,7 @@
 
 ## Phase 1：数据库层（main）
 
-- [ ] T1.1 DDL 脚本落盘（不执行）
+- [x] T1.1 DDL 脚本落盘（不执行）
   - Trace: D-DB-001、D-DB-002
   - 操作: add
   - 依赖: T0.1
@@ -56,7 +56,7 @@
     2. 文件头写明：目标库为运行期 `userData/data/weekly.db`，本脚本为交付记录与本地核对用。
   - 验收: 脚本可在空 SQLite 库中顺序执行成功（本地临时库验证，不触碰用户数据）；**不执行到用户库**。
 
-- [ ] T1.2 数据库打开、WAL 与迁移入口
+- [x] T1.2 数据库打开、WAL 与迁移入口
   - Trace: D-DB-001
   - 操作: add
   - 依赖: T1.1
@@ -68,7 +68,7 @@
     4. 打开失败或完整性检查失败：把原库重命名为 `weekly.db.corrupt-<ts>` 后重建空库，并向渲染层返回启动告警。
   - 验收: 首次启动自动建表；重启后数据仍在；人为损坏库文件时原文件被保留且应用可启动。
 
-- [ ] T1.3 种子数据
+- [x] T1.3 种子数据
   - Trace: D-DB-003
   - 操作: add
   - 依赖: T1.2
@@ -78,7 +78,7 @@
     2. `app_setting` 写入 `schema_version=1`、`reminders_enabled=1`。
   - 验收: 首次启动后三行配置存在且 `enabled=1`；重复启动不重复插入。
 
-- [ ] T1.4 内置节假日资源与启动导入
+- [x] T1.4 内置节假日资源与启动导入
   - Trace: D-DB-004
   - 操作: add
   - 依赖: T1.2、T10.1（数据确认）
@@ -94,7 +94,7 @@
 
 ## Phase 2：共享类型与纯函数（main + shared）
 
-- [ ] T2.1 共享 DTO、IPC 信封与错误码
+- [x] T2.1 共享 DTO、IPC 信封与错误码
   - Trace: D-IPC-001
   - 操作: add
   - 依赖: T0.1
@@ -104,7 +104,7 @@
     2. 定义 `{ok:true,data}|{ok:false,error}` 信封与 design §6.4 的 9 个错误码常量及中文文案映射。
   - 验收: 主进程与渲染层同时引用无类型冲突；错误码集合与 design §6.4 完全一致（无增无减）。
 
-- [ ] T2.2 日期与周计算纯函数
+- [x] T2.2 日期与周计算纯函数
   - Trace: D-SVC-002
   - 操作: add
   - 依赖: T2.1
@@ -114,7 +114,7 @@
     2. 所有输入输出统一 `YYYY-MM-DD` 本地日历字符串，禁止隐式 UTC 转换。
   - 验收: 跨月、跨年、闰年、周一/周日边界的用例通过（T9.1 覆盖）。
 
-- [ ] T2.3 日志与数据目录
+- [x] T2.3 日志与数据目录
   - Trace: D-DESK-001
   - 操作: add
   - 依赖: T0.1
@@ -128,7 +128,7 @@
 
 ## Phase 3：数据访问层（main）
 
-- [ ] T3.1 TodoRepository
+- [x] T3.1 TodoRepository
   - Trace: D-DAO-001
   - 操作: add
   - 依赖: T1.2、T2.1
@@ -136,7 +136,7 @@
   - 编排: 预编译语句实现 `insert`、`getById`、`listByDate`、`listOpenBefore`、`listByDateRange`、`listAll(status?)`、`updateContent`、`setStatus`、`delete`。
   - 验收: 每条 SQL 命中 design §5.1 索引；返回值映射为 `TodoDTO`；参数全部绑定，无字符串拼接。
 
-- [ ] T3.2 SummaryRepository
+- [x] T3.2 SummaryRepository
   - Trace: D-DAO-002
   - 操作: add
   - 依赖: T1.2、T2.1
@@ -144,7 +144,7 @@
   - 编排: `upsertMain`、`getByWeek`、`listMeta`、`updateNote`、`replaceItems`（先删后插）、`syncItemContentByTodoId`、`deleteItemsByTodoId`（FK 已级联则验证）。
   - 验收: `week_start` 唯一约束生效；`replaceItems` 在事务内与主表更新同批；快照项字段完整。
 
-- [ ] T3.3 SettingRepository
+- [x] T3.3 SettingRepository
   - Trace: D-DAO-003
   - 操作: add
   - 依赖: T1.2、T2.1
@@ -152,7 +152,7 @@
   - 编排: `get(key)`、`set(key,value)`、`deleteByPrefix('fired:')`（带日期比较，清理 60 天前）。
   - 验收: 键值读写幂等；前缀清理不误删非 fired 键。
 
-- [ ] T3.4 HolidayRepository
+- [x] T3.4 HolidayRepository
   - Trace: D-DAO-004
   - 操作: add
   - 依赖: T1.2、T2.1
@@ -164,7 +164,7 @@
 
 ## Phase 4：主进程服务层（main）
 
-- [ ] T4.1 TodoService
+- [x] T4.1 TodoService
   - Trace: D-SVC-001
   - 操作: add
   - 依赖: T3.1、T2.2
@@ -177,7 +177,7 @@
     5. `list`：`day/open/all` 三种查询。
   - 验收: 主流程 5 条 + 空内容/不存在/日期非法 3 类异常均返回 design §6.4 指定错误码；事务失败整体回滚。
 
-- [ ] T4.2 HolidayService
+- [x] T4.2 HolidayService
   - Trace: D-SVC-007
   - 操作: add
   - 依赖: T3.4、T1.4、T2.2
@@ -189,7 +189,7 @@
     4. `listYear(year)` 透传仓储。
   - 验收: 周末/节假日/工作日三类判定正确；导入后可立即影响判定；非法 JSON 不改变既有数据。
 
-- [ ] T4.3 ReminderPayloadService
+- [x] T4.3 ReminderPayloadService
   - Trace: D-SVC-003
   - 操作: add
   - 依赖: T3.1、T4.2
@@ -200,7 +200,7 @@
     3. 附 `isNonWorkday` 标记，返回 `ReminderPayloadDTO`。
   - 验收: 三组场景（两部分均有/仅历史/均空）返回结构正确；已完成历史项不进入 `openItems`。
 
-- [ ] T4.4 SummaryService
+- [x] T4.4 SummaryService
   - Trace: D-SVC-005
   - 操作: add
   - 依赖: T3.2、T4.2、T2.2
@@ -210,7 +210,7 @@
     2. `get(weekStart)`、`updateNote(weekStart,note)`（≤2000，不存在→`ERR_NOT_FOUND_002`）、`list()`。
   - 验收: 同周重复生成仍只有一行且 note 不变；两组计数与条目一致；空周生成空汇总；跨周状态冻结（本周完成不回写历史周）。
 
-- [ ] T4.5 SummaryCopyService
+- [x] T4.5 SummaryCopyService
   - Trace: D-SVC-006
   - 操作: add
   - 依赖: T4.4
@@ -221,7 +221,7 @@
     3. `clipboard.writeText(text)`（异常→`ERR_IO_001`）。
   - 验收: 三种复制场景（两组/单组/空备注）文本与 design D14 完全一致；剪贴板内容可粘贴校验。
 
-- [ ] T4.6 SchedulerService
+- [x] T4.6 SchedulerService
   - Trace: D-SVC-004
   - 操作: add
   - 依赖: T4.3、T4.4、T3.3、T2.2
@@ -233,7 +233,7 @@
     4. 启动时清理 60 天前 `fired:*`。
   - 验收: 同一分钟多次 tick 只触发一次；跨天可再次触发；周末/节假日不触发；恢复后不补发；周五 16:30 生成汇总一次。
 
-- [ ] T4.7 事件广播器
+- [x] T4.7 事件广播器
   - Trace: D-DESK-004
   - 操作: add
   - 依赖: T2.1
@@ -245,7 +245,7 @@
 
 ## Phase 5：IPC 接口层与预加载（main + renderer）
 
-- [ ] T5.1 IPC 注册框架、入参校验与错误信封
+- [x] T5.1 IPC 注册框架、入参校验与错误信封
   - Trace: D-IPC-001
   - 操作: add
   - 依赖: T2.1、T4.1
@@ -256,7 +256,7 @@
     3. 统一返回 `{ok,data}`/`{ok,error}`。
   - 验收: 非法入参不进入服务层；异常堆栈只进日志不进响应；白名单外通道调用失败。
 
-- [ ] T5.2 待办通道（5 个）
+- [x] T5.2 待办通道（5 个）
   - Trace: D-IPC-002
   - 操作: add
   - 依赖: T5.1、T4.1
@@ -264,7 +264,7 @@
   - 编排: 注册 `todo:list`、`todo:create`、`todo:update`、`todo:delete`、`todo:setStatus`，按 design §6.1 的入参/出参/错误码实现。
   - 验收: 5 个通道行为与契约一致；`todo:list(day)` 缺 `date` 报校验错。
 
-- [ ] T5.3 提醒通道
+- [x] T5.3 提醒通道
   - Trace: D-IPC-003
   - 操作: add
   - 依赖: T5.1、T4.3
@@ -272,7 +272,7 @@
   - 编排: `reminder:getPayload`（缺省今天）。
   - 验收: 返回结构与 `ReminderPayloadDTO` 一致。
 
-- [ ] T5.4 汇总通道（5 个）
+- [x] T5.4 汇总通道（5 个）
   - Trace: D-IPC-004
   - 操作: add
   - 依赖: T5.1、T4.4、T4.5
@@ -280,7 +280,7 @@
   - 编排: `summary:get`、`summary:generateManual`、`summary:updateNote`、`summary:list`、`summary:copy`。
   - 验收: 未生成周返回 `null`；复制返回文本且已写入剪贴板；非法 `weekStart` 报校验错。
 
-- [ ] T5.5 设置与节假日通道（6 个）
+- [x] T5.5 设置与节假日通道（6 个）
   - Trace: D-IPC-005、D-IPC-006
   - 操作: add
   - 依赖: T5.1、T4.2、T3.3
@@ -288,7 +288,7 @@
   - 编排: `settings:get`、`settings:setAutoLaunch`、`settings:setRemindersEnabled`、`settings:quit`、`holiday:list`、`holiday:import`。
   - 验收: 自启开关返回真实生效状态；`settings:quit` 先返回后异步退出；导入失败返回 `ERR_PARSE_001`。
 
-- [ ] T5.6 preload 白名单与类型化 API
+- [x] T5.6 preload 白名单与类型化 API
   - Trace: D-IPC-001
   - 操作: add
   - 依赖: T5.2、T5.3、T5.4、T5.5
@@ -302,7 +302,7 @@
 
 ## Phase 6：系统集成与装配（main）
 
-- [ ] T6.1 主窗口、提醒小窗、单实例与关闭隐藏
+- [x] T6.1 主窗口、提醒小窗、单实例与关闭隐藏
   - Trace: D-DESK-001
   - 操作: add
   - 依赖: T0.1、T5.6
@@ -314,7 +314,7 @@
     4. `--autostart` 启动时主窗口不显示。
   - 验收: 关闭主窗口进程仍在；托盘/第二实例可唤回；退出后进程结束。
 
-- [ ] T6.2 托盘菜单
+- [x] T6.2 托盘菜单
   - Trace: D-DESK-001
   - 操作: add
   - 依赖: T6.1
@@ -322,7 +322,7 @@
   - 编排: 菜单项：打开主窗口、打开提醒小窗、手动生成当周汇总、开机自启（勾选）、退出；退出前二次确认（`dialog`）。
   - 验收: 5 项均可用；勾选态与系统真实状态一致；退出后不再提醒。
 
-- [ ] T6.3 开机自启
+- [x] T6.3 开机自启
   - Trace: D-DESK-002
   - 操作: add
   - 依赖: T6.1
@@ -330,7 +330,7 @@
   - 编排: `enable(flag)` 调 `app.setLoginItemSettings`；`status()` 读 `getLoginItemSettings().openAtLogin`；首次运行默认开启；失败返回 `ERR_IO_001`。
   - 验收: 开启后注册表 Run 项存在；关闭后消失；界面回显与系统一致。
 
-- [ ] T6.4 系统通知与通知兜底
+- [x] T6.4 系统通知与通知兜底
   - Trace: D-DESK-003
   - 操作: add
   - 依赖: T6.1、T4.3
@@ -341,7 +341,7 @@
     3. `Notification.isSupported()` 为假或 `show` 异常 → 直接打开小窗兜底。
   - 验收: 点击通知打开小窗；通知不可用时不崩溃且小窗可达。
 
-- [ ] T6.5 主进程装配顺序
+- [x] T6.5 主进程装配顺序
   - Trace: D-DESK-001
   - 操作: add
   - 依赖: T6.1、T6.2、T6.3、T6.4、T5.6、T4.6
@@ -353,7 +353,7 @@
 
 ## Phase 7：前端基础（renderer）
 
-- [ ] T7.1 路由、布局与导航
+- [x] T7.1 路由、布局与导航
   - Trace: D-FE-001
   - 操作: add
   - 依赖: T0.1、T5.6
@@ -361,7 +361,7 @@
   - 编排: hash 路由 6 条（`/today`、`/todos`、`/summary`、`/history`、`/settings`、`/reminder`）；主布局左侧导航 5 项；默认重定向 `/today`。
   - 验收: 路由跳转正常；打包后 `file://` 下可用；提醒小窗只渲染 `/reminder`。
 
-- [ ] T7.2 desktop API 封装与统一错误处理
+- [x] T7.2 desktop API 封装与统一错误处理
   - Trace: D-FE-008
   - 操作: add
   - 依赖: T5.6、T2.1
@@ -372,7 +372,7 @@
     3. 事件订阅 helper（组件卸载时解绑）。
   - 验收: 任一通道失败都有可见提示且不产生未捕获异常；空状态组件可复用。
 
-- [ ] T7.3 组合式 stores
+- [x] T7.3 组合式 stores
   - Trace: D-FE-008
   - 操作: add
   - 依赖: T7.2
@@ -384,7 +384,7 @@
 
 ## Phase 8：前端页面与小窗（renderer）
 
-- [ ] T8.1 今日待办页
+- [x] T8.1 今日待办页
   - Trace: D-FE-002
   - 操作: add
   - 依赖: T7.1、T7.3
@@ -392,7 +392,7 @@
   - 编排: 快速新增（Enter/按钮）、未完成/已完成分组与计数、行内勾选、编辑（行内或弹层）、删除二次确认、空状态。
   - 验收: 新增默认当天；空内容提示且不落库；勾选后立即变为已完成。
 
-- [ ] T8.2 全部待办页
+- [x] T8.2 全部待办页
   - Trace: D-FE-003
   - 操作: add
   - 依赖: T7.1、T7.3
@@ -400,7 +400,7 @@
   - 编排: 日期选择（默认今天）+ 状态筛选（全部/未完成/已完成）+ 补记日期新增；筛选无数据显示空状态。
   - 验收: 三种筛选结果与 `todo:list` 一致；补记日期后条目归属正确；空态无错误样式。
 
-- [ ] T8.3 周汇总页
+- [x] T8.3 周汇总页
   - Trace: D-FE-005
   - 操作: add
   - 依赖: T7.1、T7.3、T5.4
@@ -408,7 +408,7 @@
   - 编排: 加载 `summary:get`；`null` → 空态 + “手动生成当周汇总”；两组清单与计数；备注编辑+保存态；复制按钮 Toast；生成中禁用按钮。
   - 验收: 5 个汇总场景（两组/单组/空周/手动生成/手动更新）界面表现正确；备注保存后回看仍在；复制内容与剪贴板一致；周一且上周汇总缺失时显示一次性提示且不生成数据。
 
-- [ ] T8.4 历史周汇总页
+- [x] T8.4 历史周汇总页
   - Trace: D-FE-006
   - 操作: add
   - 依赖: T7.1、T7.3
@@ -416,7 +416,7 @@
   - 编排: `summary:list` 倒序列表（周范围/生成时间/来源/计数/备注摘要）；点击跳 `#/summary?weekStart=`。
   - 验收: 历史可回看；跨多周后旧记录仍存在；再次复制可用。
 
-- [ ] T8.5 提醒小窗
+- [x] T8.5 提醒小窗
   - Trace: D-FE-004
   - 操作: add
   - 依赖: T7.1、T7.3、T5.3
@@ -424,7 +424,7 @@
   - 编排: 打开即取负载；两组带勾选；“今日新增”含已完成（勾选态），“历史未完成”仅未完成；勾选调 `todo:setStatus` 并就地更新；关闭无副作用；均空显示“当前没有待办事项”。
   - 验收: 3 个交互场景（标记完成/保持未完成/直接关闭）状态与主窗口一致；失败回滚并提示。
 
-- [ ] T8.6 设置页
+- [x] T8.6 设置页
   - Trace: D-FE-007
   - 操作: add
   - 依赖: T7.1、T7.3、T5.5
@@ -436,7 +436,7 @@
 
 ## Phase 9：测试与验证
 
-- [ ] T9.1 纯逻辑单元测试
+- [x] T9.1 纯逻辑单元测试
   - Trace: D-TEST-001
   - 操作: test
   - 依赖: T2.2、T4.2、T4.4、T4.6
@@ -449,7 +449,7 @@
   - 验收: 用例覆盖主流程+边界+异常；`npm run test` 全绿；报告输出到 `.ai-sdd/artifacts/changes/weekly-todo-reminder/reports/weekly-report-notes/`。
   - 备注: 作为长期回归测试写入仓库 `tests/unit/`（绿地项目无既有测试目录；人工确认点：目录约定）。
 
-- [ ] T9.2 服务层 Mock 单元测试
+- [x] T9.2 服务层 Mock 单元测试
   - Trace: D-TEST-002
   - 操作: test
   - 依赖: T4.1、T4.4
@@ -457,7 +457,7 @@
   - 编排: mock repository，覆盖创建/编辑/勾选/删除、空内容、不存在、备注超长、事务失败回滚。
   - 验收: 每个服务方法至少 1 条正常 + 1 条异常；错误码与 design §6.4 一致。
 
-- [ ] T9.3 E2E 用例清单规范（只出清单，不写脚本）
+- [x] T9.3 E2E 用例清单规范（只出清单，不写脚本）
   - Trace: D-TEST-004
   - 操作: add
   - 依赖: T8.6
@@ -465,7 +465,7 @@
   - 编排: 用例字段至少含：ID、用例名称、所属产品、所属模块、用例等级、用例类型、前提条件、用例步骤、预期结果、关联需求、自动化覆盖、是否 UI 用例、是否冒烟用例、创建/更新时间。覆盖：今日新增、提醒触发与小窗勾选、托盘退出、自启开关、周五汇总、手动生成、复制、历史回看、节假日跳过。
   - 验收: 清单可执行；**不生成 Playwright 脚本、不新增 E2E 执行任务**（除非用户另行要求）。
 
-- [ ] T9.4 人工验证清单
+- [x] T9.4 人工验证清单
   - Trace: D-TEST-003
   - 操作: test
   - 依赖: T6.5、T8.6
@@ -477,7 +477,7 @@
 
 ## Phase 10：人工确认与交付验证
 
-- [ ] T10.1 构建期节假日拉取脚本与首版数据（方案已确认）
+- [x] T10.1 构建期节假日拉取脚本与首版数据（方案已确认）
   - Trace: D-CFG-003、D-DECISION-001
   - 操作: config
   - 依赖: 无（阻塞 T1.4 数据定稿）
@@ -489,7 +489,7 @@
   - 验收: 脚本可重复执行且结果稳定；JSON 可被 T1.4 启动导入消费；设置页可显示 2026/2027 覆盖年份。
   - 备注: 数据内容以国务院办公厅公告为准；用户仍可通过设置页导入更新（无需发版）。
 
-- [ ] T10.2 DDL 执行（需用户同意）
+- [x] T10.2 DDL 执行（需用户同意）
   - Trace: D-DB-002
   - 操作: config
   - 依赖: T1.1
@@ -506,6 +506,28 @@
   - 验收: design §11 的 10 条 proposal 验收标准全部有人工结论；失败项回到对应任务修复。
 
 ---
+
+## Apply 证据（2026-12-09）
+
+> 逐任务证据见 `.ai-sdd/artifacts/changes/weekly-todo-reminder/review-notes.md` 与 `reports/weekly-report-notes/unit-test-report.md`；此处汇总关键验收命令。
+
+| 任务组 | 验收证据 |
+|---|---|
+| T0.3 依赖锁定 | `npm view` 取证：electron 45.6.2 / electron-builder 26.18.0 / electron-vite 6.0.0 / vue 3.5.47 / better-sqlite3 13.2.0 / vitest 5.1.2；Node 与 Electron 45.6.2 主进程均可直接 `require('better-sqlite3')`（N-API 10），无需 electron-rebuild |
+| T0.1 工程脚手架 | `npm run dev` 启动成功，三入口构建通过；渲染层 sandbox/contextIsolation 开启 |
+| T0.2 Windows 打包 | `npm run build:win` 退出码 0，产出 `dist/周报便签-Setup-0.1.0.exe` |
+| T1.1 DDL | `sql/schema-v1.sql` 在临时内存库执行成功：6 表 5 索引，UNIQUE 与级联删除生效；**未执行到用户库**（T10.2 待同意） |
+| T1.2–T1.4 数据库 | `npm run dev` 首次启动自动建表、种子 3 行、导入 62 条节假日；日志无 ERROR |
+| T2.x–T5.x 服务与 IPC | `npm run typecheck` 退出码 0；17 通道与 design §6 一致 |
+| T6.x 系统集成 | `npm run dev` 冷启动无未捕获异常；托盘/通知/自启/退出流程代码完成，系统级效果待 T10.3 人工验收 |
+| T7.x–T8.x 前端 | `npm run build` 渲染层产物生成；UI 预览截图 6 页无 console 错误，并按原型返工 |
+| T9.1 纯逻辑单测 | `npm run test`：dateWeek/holidayService/schedulerTick/summarySnapshot 共 17 例通过 |
+| T9.2 服务层 Mock 单测 | `npm run test`：todoService/summaryService 共 12 例通过；合计 6 文件 29 例全绿 |
+| T9.3 E2E 用例清单 | `e2e/README.md`、`e2e/e2e-cases.md`、`e2e/manual-validation.md` 已落盘；未生成脚本 |
+| T9.4 人工验证清单 | `test-cases/weekly-report-notes/manual-validation.md` 已落盘，约 25–30 分钟一轮 |
+| T10.1 节假日数据 | `node scripts/fetch-holidays.mjs`：version=20261209，2026=33 天 / 2027=29 天；抽查元旦/春节/国庆正确 |
+| T10.2 DDL 执行 | 2026-12-09 用户确认后执行到本地工具库 `.ai-sdd/artifacts/changes/weekly-todo-reminder/db/t10.2-verify.db`；与运行期库只读对比：11 个对象（6 表 5 索引）完全一致、无 SQL 差异；未对 userData 库执行写操作 |
+| T10.3 安装验收 | **未执行**：需在目标 Windows 机器安装并按人工清单验收 |
 
 ## 依赖顺序总览
 

@@ -1,0 +1,36 @@
+{
+  "name": "weekly-report-notes",
+  "version": "0.1.0",
+  "description": "周报便签：单机 Windows 桌面待办便签与工作日提醒",
+  "main": "out/main/index.js",
+  "author": "weekly-report-notes",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json",
+    "build:win": "electron-vite build && electron-builder --win --config electron-builder.yml",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "fetch:holidays": "node scripts/fetch-holidays.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.0.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  },
+  "//versionEvidence": "npm view 取证时间 2026-12-09：electron 45.6.2 / electron-builder 26.18.0 / electron-vite 6.0.0 / vue 3.5.47 / better-sqlite3 13.2.0 / vitest 5.1.2；vue-router 4.6.5 / typescript 5.9.3 为主版本内最新"
+}

@@ -1,0 +1,42 @@
+appId: com.weeklyreport.notes
+productName: 周报便签
+copyright: Copyright © 2026 weekly-report-notes
+
+directories:
+  output: dist
+  buildResources: resources
+
+files:
+  - out/**
+  - resources/**
+  - package.json
+  - '!**/*.map'
+
+asar: true
+
+# better-sqlite3 v13 为 N-API 预编译产物，已验证可直接在 Electron 主进程 require；
+# 关闭 electron-rebuild 以避免构建机联网下载 node headers（打包时仍会携带其预编译 .node）。
+npmRebuild: false
+
+extraResources:
+  - from: resources/holidays
+    to: holidays
+  - from: resources/icon.ico
+    to: icon.ico
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: resources/icon.ico
+  artifactName: 周报便签-Setup-${version}.exe
+
+nsis:
+  perMachine: false
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 周报便签
+  uninstallDisplayName: 周报便签
