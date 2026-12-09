@@ -529,6 +529,10 @@
 | T10.2 DDL 执行 | 2026-12-09 用户确认后执行到本地工具库 `.ai-sdd/artifacts/changes/weekly-todo-reminder/db/t10.2-verify.db`；与运行期库只读对比：11 个对象（6 表 5 索引）完全一致、无 SQL 差异；未对 userData 库执行写操作 |
 | T10.3 安装验收 | **未执行**：需在目标 Windows 机器安装并按人工清单验收 |
 
+## Post-apply Follow-up（2026-12-09）
+
+> 用户在 apply 完成后追加需求：移除提醒小窗、改 Windows 系统通知并点击打开主窗口；自绘无边框标题栏；移除侧栏提示；周汇总预览自动复制；装订尺按日查看；全部待办增加时间范围/自定义时间筛选；修复开机自启读写参数不一致。详见 `.ai-sdd/artifacts/changes/weekly-todo-reminder/review-notes.md` §7。T6.4/T8.5 的原提醒小窗实现已被该 follow-up 取代，design/specs 未同步，归档前需处理。
+
 ## 依赖顺序总览
 
 ```

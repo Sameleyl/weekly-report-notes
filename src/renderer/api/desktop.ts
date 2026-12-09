@@ -6,7 +6,6 @@ import type {
   IpcChannel,
   IpcInput,
   IpcOutput,
-  ReminderGetPayloadInput,
   SummaryNoteInput,
   SummaryWeekInput,
   TodoCreateInput,
@@ -49,8 +48,6 @@ export const api = {
   deleteTodo: (input: TodoDeleteInput) => invoke('todo:delete', input),
   setTodoStatus: (input: TodoSetStatusInput) => invoke('todo:setStatus', input),
 
-  getReminderPayload: (input: ReminderGetPayloadInput) => invoke('reminder:getPayload', input),
-
   getSummary: (input: SummaryWeekInput) => invoke('summary:get', input),
   generateSummary: (input: SummaryWeekInput) => invoke('summary:generateManual', input),
   updateSummaryNote: (input: SummaryNoteInput) => invoke('summary:updateNote', input),
@@ -63,5 +60,9 @@ export const api = {
   quitApp: () => invoke('settings:quit', undefined),
 
   listHolidays: (input: HolidayListInput) => invoke('holiday:list', input),
-  importHolidays: (input: HolidayImportInput) => invoke('holiday:import', input)
+  importHolidays: (input: HolidayImportInput) => invoke('holiday:import', input),
+
+  minimizeWindow: () => invoke('window:minimize', undefined),
+  toggleMaximize: () => invoke('window:toggleMaximize', undefined),
+  closeWindow: () => invoke('window:close', undefined)
 }

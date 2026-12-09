@@ -70,7 +70,13 @@
             v-for="day in rulerDays"
             :key="day.date"
             class="ruler-day"
-            :class="{ 'has-work': day.count > 0, 'is-future': day.future }"
+            :class="{ 'has-work': day.count > 0, 'is-future': day.future, 'is-selected': selectedDay === day.date }"
+            role="button"
+            tabindex="0"
+            :aria-pressed="selectedDay === day.date"
+            :title="`查看 ${day.short} ${day.label} 的待办`"
+            @click="toggleDay(day.date)"
+            @keyup.enter="toggleDay(day.date)"
           >
             <div>
               <strong>{{ day.label }}</strong>
@@ -80,17 +86,25 @@
         </aside>
 
         <div class="summary-content">
+          <div v-if="selectedDay" class="day-filter-bar">
+            <span>当前查看：{{ shortDate(selectedDay) }} {{ weekdayLabel(selectedDay) }}</span>
+            <button class="text-link" type="button" @click="selectedDay = null">查看整周</button>
+          </div>
           <SummaryGroup
             title="本周完成"
             type="done"
-            :items="store.state.summary.completed"
+            :items="visibleCompleted"
             :todo-dates="store.state.todoDates"
+            :empty-title="selectedDay ? '该日没有已完成记录' : undefined"
+            :empty-description="selectedDay ? '切换到其他日期，或查看整周。' : undefined"
           />
           <SummaryGroup
             title="未完成"
             type="open"
-            :items="store.state.summary.unfinished"
+            :items="visibleUnfinished"
             :todo-dates="store.state.todoDates"
+            :empty-title="selectedDay ? '该日没有未完成记录' : undefined"
+            :empty-description="selectedDay ? '切换到其他日期，或查看整周。' : undefined"
           />
 
           <form class="note-section" novalidate @submit.prevent="store.saveNote()">
@@ -123,8 +137,8 @@
             </div>
           </form>
 
-          <details class="copy-preview">
-            <summary>预览复制到周报的纯文本格式</summary>
+          <details class="copy-preview" @toggle="onPreviewToggle">
+            <summary>点击预览并复制纯文本</summary>
             <pre>{{ copyPreview }}</pre>
           </details>
         </div>
@@ -134,7 +148,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { addDays, currentWeekStart, todayLocal } from '../../shared/dateWeek'
 import AppIcon from '../components/AppIcon.vue'
@@ -148,6 +162,31 @@ const initialWeekStart = typeof route.query.weekStart === 'string' ? route.query
 const store = useSummary(initialWeekStart)
 
 const isCurrentWeek = computed(() => store.state.weekStart === currentWeekStart())
+const selectedDay = ref<string | null>(null)
+
+const visibleCompleted = computed(() => {
+  const summary = store.state.summary
+  if (!summary) return []
+  if (!selectedDay.value) return summary.completed
+  return summary.completed.filter((item) => store.state.todoDates[item.todoId] === selectedDay.value)
+})
+
+const visibleUnfinished = computed(() => {
+  const summary = store.state.summary
+  if (!summary) return []
+  if (!selectedDay.value) return summary.unfinished
+  return summary.unfinished.filter((item) => store.state.todoDates[item.todoId] === selectedDay.value)
+})
+
+function toggleDay(date: string): void {
+  selectedDay.value = selectedDay.value === date ? null : date
+}
+
+function onPreviewToggle(event: Event): void {
+  const details = event.target as HTMLDetailsElement
+  if (details.open) void store.copy()
+}
+
 const weekNumber = computed(() => isoWeekNumber(store.state.weekStart))
 const rulerDays = computed(() => {
   const summary = store.state.summary

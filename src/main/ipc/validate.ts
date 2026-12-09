@@ -3,7 +3,6 @@ import { isValidDateString } from '../../shared/dateWeek'
 import type {
   HolidayImportInput,
   HolidayListInput,
-  ReminderGetPayloadInput,
   SummaryNoteInput,
   SummaryWeekInput,
   TodoCreateInput,
@@ -91,10 +90,6 @@ export function validateTodoDelete(payload: unknown): TodoDeleteInput {
 export function validateTodoSetStatus(payload: unknown): TodoSetStatusInput {
   const obj = asObject(payload)
   return { id: requireString(obj, 'id', 100), completed: requireBoolean(obj, 'completed') }
-}
-
-export function validateReminderGetPayload(payload: unknown): ReminderGetPayloadInput {
-  return { date: optionalDate(asObject(payload), 'date') }
 }
 
 export function validateSummaryWeek(payload: unknown): SummaryWeekInput {

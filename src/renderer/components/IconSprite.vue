@@ -88,6 +88,12 @@
     <symbol id="i-x" viewBox="0 0 24 24">
       <path d="M18 6 6 18M6 6l12 12" />
     </symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24">
+      <path d="M5 12h14" />
+    </symbol>
+    <symbol id="i-square" viewBox="0 0 24 24">
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+    </symbol>
   </svg>
 </template>
 

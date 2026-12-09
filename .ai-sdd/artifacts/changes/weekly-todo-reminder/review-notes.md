@@ -65,7 +65,26 @@
 | P-2 | T10.3：安装包在目标 Windows 机器安装与 10 条验收 | 未执行，等待用户人工验收 |
 | P-3 | 占位图标是否替换为正式品牌图标 | 当前为可替换占位 `.ico`，不阻塞 |
 
-## 7. 其它
+## 7. Post-apply follow-up（2026-12-09 用户追加需求）
+
+> 以下为提交 `a6cf91e` 之后用户追加的调整，已实现并通过 typecheck/单测/构建；**尚未提交 git**。
+
+| # | 用户需求 | 实现 |
+|---|---|---|
+| F-1 | 顶部系统边框/菜单不符合风格 | 主窗口改为 `frame:false` + 自绘标题栏（拖动、双击最大化、最小/最大/关闭），移除应用菜单；新增 `window:minimize / window:toggleMaximize / window:close` 3 个 IPC 通道 |
+| F-2 | 开启开机自启失败（管理员启动） | 修复 `setLoginItemSettings` 与 `getLoginItemSettings` 使用同一组 `path/args`；兼容无参旧读取。注册表已存在 `com.weeklyreport.notes` 项，原因为读写参数不一致导致误判“未生效” |
+| F-3 | 移除提醒小窗，改 Windows 系统通知 | 删除提醒小窗窗口/页面/通道/路由/事件；`Notification` 点击打开主窗口；通知正文为“今日新增 X 条 · 已完成 Y 条 · 待处理 Z 条” |
+| F-4 | 移除侧栏无意义提示 | 删除“本地工作空间 / 数据只留在此设备 / 工作日 11:30 / 16:30 提醒”整块侧栏页脚 |
+| F-5 | 预览纯文本时自动复制 | 周汇总“点击预览并复制纯文本”展开时自动调用 `summary:copy` 写入剪贴板并 Toast |
+| F-6 | 周汇总可查看本周其他日子 | 五日装订尺可点击按日筛选两组清单，支持“查看整周”重置 |
+| F-7 | 全部待办增加更多筛选 | 新增 当天/近24小时/近7天/近14天/近30天/全部 + 自定义开始/结束时间（datetime-local）与“结束时间跟随当前时刻” |
+| F-8 | 通知只提示是否有完成/新增，点击打开主页 | 通知仅展示计数摘要；点击/通知不可用时均打开主窗口 |
+
+**契约影响**：删除 `reminder:getPayload`、`reminder:open`；新增 3 个窗口控制通道。当前 IPC 白名单为 19 个通道、事件为 2 个。该 follow-up 超出原 design/specs 的“17 通道 + 提醒小窗”描述，`design.md`/`specs` 未改动；归档前需同步设计或拆分为后续 change。
+
+**验证**：`npm run typecheck` 通过；`npm run test` 29 例全绿；`npm run build` 与 `npm run build:win` 通过；UI 预览截图落盘 `reports/weekly-report-notes/ui-followup/`（无渲染 console 错误）。
+
+## 8. 其它
 
 - 运行期无网络请求：主进程与渲染层均无 fetch/axios/WebSocket；CSP 仅允许 dev server 的 ws。
 - 日志不记录待办正文：仅记录阶段、错误消息与栈。

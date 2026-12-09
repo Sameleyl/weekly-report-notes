@@ -22,9 +22,10 @@
       </article>
     </template>
     <div v-else class="inline-empty">
-      <strong>{{ type === 'done' ? '本周还没有已完成记录' : '没有遗留待办' }}</strong>
+      <strong>{{ emptyTitle || (type === 'done' ? '本周还没有已完成记录' : '没有遗留待办') }}</strong>
       <span>{{
-        type === 'done' ? '完成一项待办后，它会自动归入这里。' : '这一周的工作已经收束，可以安心归档。'
+        emptyDescription ||
+        (type === 'done' ? '完成一项待办后，它会自动归入这里。' : '这一周的工作已经收束，可以安心归档。')
       }}</span>
     </div>
   </section>
@@ -40,6 +41,8 @@ const props = defineProps<{
   items: SummaryItemDTO[]
   type: 'done' | 'open'
   todoDates?: Record<string, string>
+  emptyTitle?: string
+  emptyDescription?: string
 }>()
 
 function dateOf(item: SummaryItemDTO): string {

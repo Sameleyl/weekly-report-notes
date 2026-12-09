@@ -4,7 +4,6 @@ import TodosPage from './pages/TodosPage.vue'
 import SummaryPage from './pages/SummaryPage.vue'
 import HistoryPage from './pages/HistoryPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
-import ReminderWindow from './pages/ReminderWindow.vue'
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -15,12 +14,6 @@ const router = createRouter({
     { path: '/summary', name: 'summary', component: SummaryPage, meta: { title: '周汇总' } },
     { path: '/history', name: 'history', component: HistoryPage, meta: { title: '历史周' } },
     { path: '/settings', name: 'settings', component: SettingsPage, meta: { title: '设置' } },
-    {
-      path: '/reminder',
-      name: 'reminder',
-      component: ReminderWindow,
-      meta: { title: '待办提醒', standalone: true }
-    },
     { path: '/:pathMatch(.*)*', redirect: '/today' }
   ]
 })

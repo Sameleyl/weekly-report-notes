@@ -105,17 +105,65 @@ summary:focus-visible {
 }
 
 /* 应用框架 */
+.window-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.window-titlebar {
+  height: 36px;
+  flex: 0 0 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.window-title {
+  color: var(--mist);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.window-controls {
+  display: flex;
+  height: 100%;
+  -webkit-app-region: no-drag;
+}
+.window-controls button {
+  width: 46px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mist);
+  display: grid;
+  place-items: center;
+  transition: background 120ms ease-out, color 120ms ease-out;
+}
+.window-controls button:hover {
+  background: rgba(22, 52, 47, 0.07);
+  color: var(--ink);
+}
+.window-controls button.close:hover {
+  background: var(--clay);
+  color: #ffffff;
+}
 .app-shell {
   display: grid;
   grid-template-columns: 236px minmax(0, 1fr);
-  min-height: 100vh;
-  height: 100vh;
+  min-height: 0;
+  height: 100%;
   overflow: hidden;
 }
 .sidebar {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   padding: 30px 22px 24px;
@@ -210,41 +258,9 @@ summary:focus-visible {
   width: 19px;
   height: 19px;
 }
-.sidebar-foot {
-  margin-top: auto;
-  padding: 22px 7px 0;
-  border-top: 1px solid var(--line);
-}
-.local-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--teal);
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.09);
-}
-.sidebar-foot p {
-  margin: 8px 0 16px;
-  color: var(--mist);
-  font-size: 11px;
-}
-.reminder-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--teal);
-  font-size: 12px;
-  font-weight: 600;
-}
 .workspace {
   min-width: 0;
-  height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -759,6 +775,41 @@ summary:focus-visible {
   color: var(--mist);
   font-size: 12px;
 }
+.filter-custom {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 240px));
+  gap: 12px 16px;
+  align-items: end;
+  margin: 4px 0 18px;
+}
+.filter-custom input[type='datetime-local'] {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-strong);
+}
+.checkbox-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mist);
+  font-size: 12px;
+}
+.day-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -8px 0 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 12px;
+}
 .banner {
   display: flex;
   align-items: center;
@@ -940,6 +991,30 @@ summary:focus-visible {
   grid-template-columns: 16px 1fr;
   gap: 16px;
   min-height: 62px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+}
+.ruler-day:hover strong {
+  color: var(--teal);
+}
+.ruler-day.is-selected strong {
+  color: var(--teal);
+}
+.ruler-day.is-selected::before {
+  background: var(--teal);
+  box-shadow: 0 0 0 1px var(--teal);
+}
+.ruler-day:focus-visible {
+  outline: 3px solid rgba(15, 118, 110, 0.28);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 .ruler-day::before {
   content: '';

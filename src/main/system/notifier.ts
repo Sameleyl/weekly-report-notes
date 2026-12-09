@@ -6,26 +6,27 @@ export interface Notifier {
   show: (payload: ReminderPayloadDTO) => void
 }
 
-/** 系统通知；通知不可用或异常时直接打开提醒小窗兜底。 */
-export function createNotifier(openReminder: (date: string) => void): Notifier {
+/** Windows 系统通知；点击打开主窗口。通知不可用或异常时直接打开主窗口兜底。 */
+export function createNotifier(openMain: () => void): Notifier {
   app.setAppUserModelId('com.weeklyreport.notes')
   return {
     show(payload: ReminderPayloadDTO): void {
-      const body = `今日新增 ${payload.todayNew.length} 条，历史未完成 ${payload.openItems.length} 条`
+      const doneToday = payload.todayNew.filter((item) => item.status === 'done').length
+      const body = `今日新增 ${payload.todayNew.length} 条 · 已完成 ${doneToday} 条`
       try {
         if (!Notification.isSupported()) {
-          logger.warn('notification unsupported, open reminder window')
-          openReminder(payload.date)
+          logger.warn('notification unsupported, open main window')
+          openMain()
           return
         }
-        const notification = new Notification({ title: '待办提醒', body })
-        notification.on('click', () => openReminder(payload.date))
+        const notification = new Notification({ title: '周报便签', body })
+        notification.on('click', () => openMain())
         notification.show()
       } catch (error) {
-        logger.warn('notification show failed, open reminder window', {
+        logger.warn('notification show failed, open main window', {
           message: error instanceof Error ? error.message : String(error)
         })
-        openReminder(payload.date)
+        openMain()
       }
     }
   }

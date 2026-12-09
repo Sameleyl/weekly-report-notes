@@ -28,10 +28,11 @@
 
 ### E2 API 契约对齐
 
-- 17 个 IPC 通道与 design §6 完全一致：`todo:list/create/update/delete/setStatus`、`reminder:getPayload`、`summary:get/generateManual/updateNote/list/copy`、`settings:get/setAutoLaunch/setRemindersEnabled/quit`、`holiday:list/import`。
+- 基线 17 通道已落地；**2026-12-09 follow-up** 按用户要求删除 `reminder:getPayload`、`reminder:open`，新增 `window:minimize / window:toggleMaximize / window:close`。当前 IPC 白名单为 19 个通道、事件为 2 个。
 - 渲染层调用统一经 `src/renderer/api/desktop.ts`，入参/出参与 `src/shared/types.ts` 的 `IpcContract` 对齐；无未接入的前端调用。
 - `tools.api_registry_mcp.endpoint` 为空 → API Registry 注册检查 N/A（本地 IPC 无 serviceCode）。
 - 错误码 9 个与 design §6.4 一致。
+- **契约偏离说明**：follow-up 超出原 design/specs 的“17 通道 + 提醒小窗”描述，已记录在 `review-notes.md` §7；归档前需同步设计或拆分为后续 change。
 
 ### E3 未提交/未追踪代码扫描
 

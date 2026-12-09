@@ -4,7 +4,6 @@ import { resourcePath } from '../utils/resources'
 
 export interface TrayDeps {
   showMain: () => void
-  openReminder: () => void
   generateSummary: () => void
   getAutoLaunch: () => boolean
   toggleAutoLaunch: (enabled: boolean) => void
@@ -19,7 +18,6 @@ export function createTray(deps: TrayDeps): Tray | null {
     tray.setContextMenu(
       Menu.buildFromTemplate([
         { label: '打开主窗口', click: () => deps.showMain() },
-        { label: '打开提醒小窗', click: () => deps.openReminder() },
         { label: '手动生成当周汇总', click: () => deps.generateSummary() },
         { type: 'separator' },
         {

@@ -18,6 +18,8 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 860,
     minHeight: 600,
     show: false,
+    frame: false,
+    backgroundColor: '#edf1ef',
     title: '周报便签',
     webPreferences: {
       preload: preloadPath(),
@@ -27,6 +29,7 @@ export function createMainWindow(): BrowserWindow {
     }
   })
 
+  win.removeMenu()
   win.on('close', (event) => {
     if (!isQuitting()) {
       event.preventDefault()

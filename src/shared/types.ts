@@ -87,10 +87,6 @@ export interface TodoSetStatusInput {
   completed: boolean
 }
 
-export interface ReminderGetPayloadInput {
-  date?: string
-}
-
 export interface SummaryWeekInput {
   weekStart?: string
 }
@@ -114,7 +110,6 @@ export interface IpcContract {
   'todo:update': { input: TodoUpdateInput; output: TodoDTO }
   'todo:delete': { input: TodoDeleteInput; output: { id: string; deleted: true } }
   'todo:setStatus': { input: TodoSetStatusInput; output: TodoDTO }
-  'reminder:getPayload': { input: ReminderGetPayloadInput; output: ReminderPayloadDTO }
   'summary:get': { input: SummaryWeekInput; output: WeeklySummaryDTO | null }
   'summary:generateManual': { input: SummaryWeekInput; output: WeeklySummaryDTO }
   'summary:updateNote': { input: SummaryNoteInput; output: WeeklySummaryDTO }
@@ -126,20 +121,22 @@ export interface IpcContract {
   'settings:quit': { input: undefined; output: { accepted: true } }
   'holiday:list': { input: HolidayListInput; output: { year: number; days: { date: string; name: string }[] } }
   'holiday:import': { input: HolidayImportInput; output: { imported: number; years: number[] } }
+  'window:minimize': { input: undefined; output: { minimized: true } }
+  'window:toggleMaximize': { input: undefined; output: { maximized: boolean } }
+  'window:close': { input: undefined; output: { closed: true } }
 }
 
 export type IpcChannel = keyof IpcContract
 export type IpcInput<C extends IpcChannel> = IpcContract[C]['input']
 export type IpcOutput<C extends IpcChannel> = IpcContract[C]['output']
 
-/** 17 个 IPC 通道白名单（与 design §6 一一对应，顺序与契约表一致） */
+/** IPC 通道白名单（待办/汇总/设置/节假日/窗口控制） */
 export const IPC_CHANNELS = [
   'todo:list',
   'todo:create',
   'todo:update',
   'todo:delete',
   'todo:setStatus',
-  'reminder:getPayload',
   'summary:get',
   'summary:generateManual',
   'summary:updateNote',
@@ -150,7 +147,10 @@ export const IPC_CHANNELS = [
   'settings:setRemindersEnabled',
   'settings:quit',
   'holiday:list',
-  'holiday:import'
+  'holiday:import',
+  'window:minimize',
+  'window:toggleMaximize',
+  'window:close'
 ] as const satisfies readonly IpcChannel[]
 
 export interface TodoChangedPayload {
@@ -162,11 +162,7 @@ export interface SummaryChangedPayload {
   weekStart: string
 }
 
-export interface ReminderOpenPayload {
-  date: string
-}
-
-export const APP_EVENTS = ['todo:changed', 'summary:changed', 'reminder:open'] as const
+export const APP_EVENTS = ['todo:changed', 'summary:changed'] as const
 export type AppEvent = (typeof APP_EVENTS)[number]
 
 export interface DesktopApi {

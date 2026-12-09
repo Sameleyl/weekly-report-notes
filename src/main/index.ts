@@ -1,6 +1,6 @@
-import { app, clipboard, dialog, type Tray } from 'electron'
+import { app, clipboard, dialog, Menu, type Tray } from 'electron'
 import path from 'node:path'
-import { currentWeekStart, todayLocal } from '../shared/dateWeek'
+import { currentWeekStart } from '../shared/dateWeek'
 import { openDatabase, type DB } from './db'
 import { importBuiltinHolidays } from './db/importHolidays'
 import { migrate } from './db/migrate'
@@ -24,7 +24,6 @@ import { initLogger, logger } from './utils/logger'
 import { holidayJsonPath } from './utils/resources'
 import { setQuitting } from './windows/lifecycle'
 import { createMainWindow, getMainWindow, showMainWindow } from './windows/mainWindow'
-import { openReminderWindow } from './windows/reminderWindow'
 
 let db: DB | null = null
 let scheduler: SchedulerService | null = null
@@ -40,6 +39,7 @@ if (!gotSingleInstanceLock) {
 
 function bootstrap(): void {
   app.setAppUserModelId('com.weeklyreport.notes')
+  Menu.setApplicationMenu(null)
 
   app.on('second-instance', () => {
     showMainWindow()
@@ -127,7 +127,6 @@ function init(): void {
 
   registerIpc({
     todos: todoService,
-    reminders: payloadService,
     summaries: summaryService,
     summaryCopy,
     holidays,
@@ -152,11 +151,10 @@ function init(): void {
     if (!process.argv.includes('--autostart')) mainWin.show()
   })
 
-  const notifier = createNotifier((date) => openReminderWindow(date, eventBus))
+  const notifier = createNotifier(showMainWindow)
 
   tray = createTray({
     showMain: showMainWindow,
-    openReminder: () => openReminderWindow(todayLocal(), eventBus),
     generateSummary: () => {
       try {
         summaryService.generate(currentWeekStart(), 'manual')

@@ -29,3 +29,13 @@
 | DDL 空库执行 | 本地临时库执行 `sql/schema-v1.sql` | 6 表 + 5 索引创建成功；`week_start` 唯一约束与外键级联生效；T10.2 已执行到工具库并与运行期库结构比对一致（11 对象、无 SQL 差异） |
 | 开发态启动 | `npm run dev` | 主进程无未捕获异常；userData 自动建表、种子 3 行、导入 62 条节假日 |
 | UI 原型返工预览 | 临时截图脚本（已清理） | 6 页面截图落盘 `reports/weekly-report-notes/ui/`，无渲染 console 错误 |
+
+## Post-apply Follow-up 验证（2026-12-09）
+
+| 验证 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `npm run typecheck` | 通过 |
+| 单元测试 | `npm run test` | 6 文件 / 29 用例全绿 |
+| 生产构建 | `npm run build` | 通过 |
+| Windows 打包 | `npm run build:win` | 通过，重新产出 `dist/周报便签-Setup-0.1.0.exe` |
+| UI 预览 | 临时 Electron 截图（无边框窗口 + mock IPC） | `reports/weekly-report-notes/ui-followup/`：自定义标题栏、全部待办时间筛选、周汇总按日筛选、设置页；无 console 错误 |
