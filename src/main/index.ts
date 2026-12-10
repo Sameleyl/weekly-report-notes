@@ -1,4 +1,4 @@
-import { app, clipboard, dialog, Menu, type Tray } from 'electron'
+import { app, clipboard, dialog, globalShortcut, Menu, type Tray } from 'electron'
 import path from 'node:path'
 import { currentWeekStart } from '../shared/dateWeek'
 import { openDatabase, type DB } from './db'
@@ -24,6 +24,8 @@ import { initLogger, logger } from './utils/logger'
 import { holidayJsonPath } from './utils/resources'
 import { setQuitting } from './windows/lifecycle'
 import { createMainWindow, getMainWindow, showMainWindow } from './windows/mainWindow'
+import { ReminderWindowController } from './windows/reminderWindow'
+import { WidgetWindowController } from './windows/widgetWindow'
 
 let db: DB | null = null
 let scheduler: SchedulerService | null = null
@@ -48,6 +50,7 @@ function bootstrap(): void {
     setQuitting(true)
   })
   app.on('will-quit', () => {
+    globalShortcut.unregisterAll()
     scheduler?.stop()
     try {
       db?.close()
@@ -125,11 +128,19 @@ function init(): void {
 
   ensureDefaultAutoLaunch(settingRepo)
 
+  const reminderWindow = new ReminderWindowController()
+  const widgetWindow = new WidgetWindowController(settingRepo)
+
   registerIpc({
     todos: todoService,
     summaries: summaryService,
     summaryCopy,
     holidays,
+    reminder: {
+      payloads: payloadService,
+      open: () => reminderWindow.open()
+    },
+    widget: widgetWindow,
     getSettings: () => ({
       autoLaunch: getAutoLaunch(),
       remindersEnabled: (settingRepo.get('reminders_enabled') ?? '1') === '1',
@@ -153,7 +164,7 @@ function init(): void {
 
   const notifier = createNotifier(showMainWindow)
 
-  tray = createTray({
+  const trayHandle = createTray({
     showMain: showMainWindow,
     generateSummary: () => {
       try {
@@ -164,6 +175,12 @@ function init(): void {
         })
       }
     },
+    openReminder: () => reminderWindow.open(),
+    getWidgetVisible: () => widgetWindow.getState().visible,
+    toggleWidget: (visible: boolean) => {
+      if (visible) widgetWindow.show(true)
+      else widgetWindow.hide()
+    },
     getAutoLaunch,
     toggleAutoLaunch: (enabled) => {
       setAutoLaunch(enabled)
@@ -171,12 +188,28 @@ function init(): void {
     quit: confirmAndQuit
   })
 
+  tray = trayHandle?.tray ?? null
+  // 组件显隐变化时同步托盘菜单勾选态
+  widgetWindow.onVisibilityChange = (visible) => trayHandle?.refreshWidgetVisibility(visible)
+
+  // 全局快捷键：Ctrl(⌘)+Alt+W 快速弹出 / 收起桌面组件
+  const shortcutRegistered = globalShortcut.register('CommandOrControl+Alt+W', () => {
+    if (widgetWindow.getState().visible) widgetWindow.hide()
+    else widgetWindow.show(true)
+  })
+  if (!shortcutRegistered) {
+    logger.warn('register global shortcut failed', { accelerator: 'CommandOrControl+Alt+W' })
+  }
+
   scheduler = new SchedulerService({
     settings: settingRepo,
     holidays,
     payloads: payloadService,
     summaries: summaryService,
-    notify: (payload) => notifier.show(payload),
+    notify: (payload) => {
+      notifier.show(payload)
+      reminderWindow.open()
+    },
     onError: (error, phase) => {
       logger.error(`scheduler error: ${phase}`, {
         message: error instanceof Error ? error.message : String(error),
@@ -185,6 +218,9 @@ function init(): void {
     }
   })
   scheduler.start()
+
+  // 恢复桌面组件的上次可见状态（不抢占焦点）
+  widgetWindow.restoreOnStartup()
 
   if (opened.recovered) {
     void dialog.showMessageBox({

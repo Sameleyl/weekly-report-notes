@@ -19,7 +19,7 @@ export function createMainWindow(): BrowserWindow {
     minHeight: 600,
     show: false,
     frame: false,
-    backgroundColor: '#edf1ef',
+    backgroundColor: '#f2f2f7',
     title: '周报便签',
     webPreferences: {
       preload: preloadPath(),

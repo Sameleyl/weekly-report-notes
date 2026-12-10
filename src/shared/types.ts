@@ -60,6 +60,18 @@ export interface SettingsDTO {
   holidayYears: number[]
 }
 
+/** 桌面待办组件窗口状态（仅展示配置，复用既有 Todo 数据）。 */
+export interface WidgetStateDTO {
+  x: number
+  y: number
+  width: number
+  opacity: number
+  visible: boolean
+  pinned: boolean
+}
+
+export type WidgetStatePatch = Partial<WidgetStateDTO>
+
 export type Envelope<T> = { ok: true; data: T } | { ok: false; error: ErrorPayload }
 
 export interface TodoListInput {
@@ -124,6 +136,11 @@ export interface IpcContract {
   'window:minimize': { input: undefined; output: { minimized: true } }
   'window:toggleMaximize': { input: undefined; output: { maximized: boolean } }
   'window:close': { input: undefined; output: { closed: true } }
+  'reminder:get': { input: undefined; output: ReminderPayloadDTO }
+  'reminder:open': { input: undefined; output: { opened: true } }
+  'widget:getState': { input: undefined; output: WidgetStateDTO }
+  'widget:setState': { input: WidgetStatePatch; output: WidgetStateDTO }
+  'widget:openMain': { input: undefined; output: { opened: true } }
 }
 
 export type IpcChannel = keyof IpcContract
@@ -150,7 +167,12 @@ export const IPC_CHANNELS = [
   'holiday:import',
   'window:minimize',
   'window:toggleMaximize',
-  'window:close'
+  'window:close',
+  'reminder:get',
+  'reminder:open',
+  'widget:getState',
+  'widget:setState',
+  'widget:openMain'
 ] as const satisfies readonly IpcChannel[]
 
 export interface TodoChangedPayload {

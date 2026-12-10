@@ -9,7 +9,8 @@ import type {
   TodoDeleteInput,
   TodoListInput,
   TodoSetStatusInput,
-  TodoUpdateInput
+  TodoUpdateInput,
+  WidgetStatePatch
 } from '../../shared/types'
 
 const MAX_CONTENT_LENGTH = 500
@@ -135,4 +136,33 @@ export function validateHolidayImport(payload: unknown): HolidayImportInput {
   const obj = asObject(payload)
   const jsonText = requireString(obj, 'jsonText', MAX_JSON_LENGTH)
   return { jsonText }
+}
+
+export function validateWidgetState(payload: unknown): WidgetStatePatch {
+  const obj = asObject(payload)
+  const patch: WidgetStatePatch = {}
+  const numericKeys = ['x', 'y', 'width', 'opacity'] as const
+  for (const key of numericKeys) {
+    const value = obj[key]
+    if (value === undefined || value === null) continue
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new AppError(ERROR_CODES.VALIDATION_001, `${key} 必须为有限数字`)
+    }
+    patch[key] = value
+  }
+  const visible = obj.visible
+  if (visible !== undefined && visible !== null) {
+    if (typeof visible !== 'boolean') {
+      throw new AppError(ERROR_CODES.VALIDATION_001, 'visible 必须为布尔值')
+    }
+    patch.visible = visible
+  }
+  const pinned = obj.pinned
+  if (pinned !== undefined && pinned !== null) {
+    if (typeof pinned !== 'boolean') {
+      throw new AppError(ERROR_CODES.VALIDATION_001, 'pinned 必须为布尔值')
+    }
+    patch.pinned = pinned
+  }
+  return patch
 }

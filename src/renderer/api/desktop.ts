@@ -12,7 +12,8 @@ import type {
   TodoDeleteInput,
   TodoListInput,
   TodoSetStatusInput,
-  TodoUpdateInput
+  TodoUpdateInput,
+  WidgetStatePatch
 } from '../../shared/types'
 import { toast } from './toast'
 
@@ -64,5 +65,12 @@ export const api = {
 
   minimizeWindow: () => invoke('window:minimize', undefined),
   toggleMaximize: () => invoke('window:toggleMaximize', undefined),
-  closeWindow: () => invoke('window:close', undefined)
+  closeWindow: () => invoke('window:close', undefined),
+
+  getReminder: () => invoke('reminder:get', undefined),
+  openReminder: () => invoke('reminder:open', undefined),
+
+  getWidgetState: () => invoke('widget:getState', undefined),
+  setWidgetState: (patch: WidgetStatePatch) => invoke('widget:setState', patch),
+  openMainWindow: () => invoke('widget:openMain', undefined)
 }

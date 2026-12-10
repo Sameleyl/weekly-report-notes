@@ -24,7 +24,11 @@ export default defineConfig({
     plugins: [vue()],
     build: {
       rollupOptions: {
-        input: resolve(__dirname, 'src/renderer/index.html')
+        input: {
+          index: resolve(__dirname, 'src/renderer/index.html'),
+          reminder: resolve(__dirname, 'src/renderer/reminder.html'),
+          widget: resolve(__dirname, 'src/renderer/widget.html')
+        }
       }
     }
   }

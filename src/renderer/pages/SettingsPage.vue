@@ -1,6 +1,12 @@
 <template>
   <section class="settings-wrap">
-    <p class="settings-lead">设置只影响这台设备。提醒时点与周五汇总口径保持固定。</p>
+    <div class="page-intro">
+      <div>
+        <p class="eyebrow">偏好与数据</p>
+        <h2>设置</h2>
+        <p>设置只影响这台设备。提醒时点与周五汇总口径保持固定。</p>
+      </div>
+    </div>
 
     <div v-if="store.state.loading" class="skeleton-list" aria-busy="true">
       <div class="skeleton-row"><span class="skeleton-dot"></span><span class="skeleton-line"></span></div>
