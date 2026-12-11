@@ -13,6 +13,7 @@ import type {
   TodoListInput,
   TodoSetStatusInput,
   TodoUpdateInput,
+  WidgetForm,
   WidgetStatePatch
 } from '../../shared/types'
 import { toast } from './toast'
@@ -58,6 +59,7 @@ export const api = {
   getSettings: () => invoke('settings:get', undefined),
   setAutoLaunch: (enabled: boolean) => invoke('settings:setAutoLaunch', { enabled }),
   setRemindersEnabled: (enabled: boolean) => invoke('settings:setRemindersEnabled', { enabled }),
+  setWidgetShortcut: (accelerator: string) => invoke('settings:setWidgetShortcut', { accelerator }),
   quitApp: () => invoke('settings:quit', undefined),
 
   listHolidays: (input: HolidayListInput) => invoke('holiday:list', input),
@@ -72,5 +74,6 @@ export const api = {
 
   getWidgetState: () => invoke('widget:getState', undefined),
   setWidgetState: (patch: WidgetStatePatch) => invoke('widget:setState', patch),
+  setForm: (form: WidgetForm) => invoke('widget:setForm', { form }),
   openMainWindow: () => invoke('widget:openMain', undefined)
 }

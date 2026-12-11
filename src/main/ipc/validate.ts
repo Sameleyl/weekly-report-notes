@@ -10,6 +10,7 @@ import type {
   TodoListInput,
   TodoSetStatusInput,
   TodoUpdateInput,
+  WidgetForm,
   WidgetStatePatch
 } from '../../shared/types'
 
@@ -123,6 +124,12 @@ export function validateSetEnabled(payload: unknown): { enabled: boolean } {
   return { enabled: requireBoolean(asObject(payload), 'enabled') }
 }
 
+export function validateWidgetShortcut(payload: unknown): { accelerator: string } {
+  const obj = asObject(payload)
+  const accelerator = requireString(obj, 'accelerator', 64)
+  return { accelerator: accelerator.trim() }
+}
+
 export function validateHolidayList(payload: unknown): HolidayListInput {
   const obj = asObject(payload)
   const year = obj.year
@@ -165,4 +172,12 @@ export function validateWidgetState(payload: unknown): WidgetStatePatch {
     patch.pinned = pinned
   }
   return patch
+}
+
+export function validateSetForm(payload: unknown): { form: WidgetForm } {
+  const form = asObject(payload).form
+  if (form !== 'pet' && form !== 'card') {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'form 必须为 pet/card')
+  }
+  return { form }
 }

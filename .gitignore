@@ -2,6 +2,7 @@
 node_modules/
 out/
 dist/
+dist-build/
 release/
 coverage/
 .vite/

@@ -1658,6 +1658,7 @@ summary:focus-visible {
 /* ============ 桌面待办组件（真实透明窗口） ============ */
 html.widget-root,
 body.widget-body {
+  min-width: 0;
   background: transparent;
 }
 body.widget-body {
@@ -1708,12 +1709,17 @@ body.widget-body {
 }
 .widget-add,
 .widget-pin,
-.widget-more {
+.widget-more,
+.widget-collapse {
   -webkit-app-region: no-drag;
 }
 .widget-add {
-  margin-left: auto;
+  margin-left: 0;
   color: var(--blue);
+}
+.widget-collapse {
+  margin-left: auto;
+  color: var(--secondary);
 }
 .widget-pin {
   margin-left: 0;
@@ -1725,6 +1731,50 @@ body.widget-body {
 }
 .widget-more {
   margin-left: 0;
+}
+
+/* ============ 桌面组件浮标（宠物态） ============ */
+.widget-root-host {
+  height: 100vh;
+}
+.pet {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100vw;
+  height: 100vh;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: saturate(180%) blur(20px);
+  color: var(--label);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.pet:active {
+  cursor: grabbing;
+}
+.pet-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.pet-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tertiary);
+  opacity: 0.5;
+}
+.pet-dot.is-active {
+  background: var(--blue);
+  opacity: 1;
 }
 .widget-composer {
   display: flex;
@@ -1832,7 +1882,8 @@ body.widget-body {
   height: 14px;
 }
 .widget-edit {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 5px 8px;
   border: 1px solid var(--blue);
   border-radius: 7px;

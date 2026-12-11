@@ -58,7 +58,14 @@ export interface SettingsDTO {
   appVersion: string
   dbPath: string
   holidayYears: number[]
+  widgetShortcut: string
 }
+
+/** 桌面组件形态：浮标（宠物态）或完整卡片。 */
+export type WidgetForm = 'pet' | 'card'
+
+/** 浮标固定像素尺寸（主进程窗口与渲染层共用同一常量）。 */
+export const PET_FORM_SIZE = 56
 
 /** 桌面待办组件窗口状态（仅展示配置，复用既有 Todo 数据）。 */
 export interface WidgetStateDTO {
@@ -68,9 +75,12 @@ export interface WidgetStateDTO {
   opacity: number
   visible: boolean
   pinned: boolean
+  /** 当前形态；仅运行期内存态，不持久化（每次启动恒为 pet）。 */
+  form: WidgetForm
 }
 
-export type WidgetStatePatch = Partial<WidgetStateDTO>
+/** 数值/显隐/置顶补丁；形态切换走独立通道 `widget:setForm`，不由本补丁携带。 */
+export type WidgetStatePatch = Partial<Omit<WidgetStateDTO, 'form'>>
 
 export type Envelope<T> = { ok: true; data: T } | { ok: false; error: ErrorPayload }
 
@@ -130,6 +140,7 @@ export interface IpcContract {
   'settings:get': { input: undefined; output: SettingsDTO }
   'settings:setAutoLaunch': { input: { enabled: boolean }; output: { enabled: boolean; effective: boolean } }
   'settings:setRemindersEnabled': { input: { enabled: boolean }; output: { enabled: boolean } }
+  'settings:setWidgetShortcut': { input: { accelerator: string }; output: { accelerator: string; registered: boolean } }
   'settings:quit': { input: undefined; output: { accepted: true } }
   'holiday:list': { input: HolidayListInput; output: { year: number; days: { date: string; name: string }[] } }
   'holiday:import': { input: HolidayImportInput; output: { imported: number; years: number[] } }
@@ -140,6 +151,7 @@ export interface IpcContract {
   'reminder:open': { input: undefined; output: { opened: true } }
   'widget:getState': { input: undefined; output: WidgetStateDTO }
   'widget:setState': { input: WidgetStatePatch; output: WidgetStateDTO }
+  'widget:setForm': { input: { form: WidgetForm }; output: WidgetStateDTO }
   'widget:openMain': { input: undefined; output: { opened: true } }
 }
 
@@ -162,6 +174,7 @@ export const IPC_CHANNELS = [
   'settings:get',
   'settings:setAutoLaunch',
   'settings:setRemindersEnabled',
+  'settings:setWidgetShortcut',
   'settings:quit',
   'holiday:list',
   'holiday:import',
@@ -172,6 +185,7 @@ export const IPC_CHANNELS = [
   'reminder:open',
   'widget:getState',
   'widget:setState',
+  'widget:setForm',
   'widget:openMain'
 ] as const satisfies readonly IpcChannel[]
 
@@ -184,7 +198,11 @@ export interface SummaryChangedPayload {
   weekStart: string
 }
 
-export const APP_EVENTS = ['todo:changed', 'summary:changed'] as const
+export interface WidgetFormChangedPayload {
+  form: WidgetForm
+}
+
+export const APP_EVENTS = ['todo:changed', 'summary:changed', 'widget:form-changed'] as const
 export type AppEvent = (typeof APP_EVENTS)[number]
 
 export interface DesktopApi {

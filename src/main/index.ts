@@ -31,6 +31,8 @@ let db: DB | null = null
 let scheduler: SchedulerService | null = null
 let tray: Tray | null = null
 
+const DEFAULT_WIDGET_SHORTCUT = 'CommandOrControl+Alt+W'
+
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 
 if (!gotSingleInstanceLock) {
@@ -129,7 +131,32 @@ function init(): void {
   ensureDefaultAutoLaunch(settingRepo)
 
   const reminderWindow = new ReminderWindowController()
-  const widgetWindow = new WidgetWindowController(settingRepo)
+  const widgetWindow = new WidgetWindowController(settingRepo, eventBus)
+
+  // 桌面组件全局快捷键（可配置）：按下即在浮标/卡片形态间切换；隐藏态先按当前形态显示
+  let currentWidgetShortcut: string | null = null
+  const applyWidgetShortcut = (accelerator: string): boolean => {
+    if (currentWidgetShortcut) {
+      try {
+        globalShortcut.unregister(currentWidgetShortcut)
+      } catch {
+        // 忽略注销失败
+      }
+      currentWidgetShortcut = null
+    }
+    if (!accelerator) return true
+    try {
+      const ok = globalShortcut.register(accelerator, () => widgetWindow.toggleForm())
+      if (ok) currentWidgetShortcut = accelerator
+      return ok
+    } catch {
+      return false
+    }
+  }
+  const storedWidgetShortcut = settingRepo.get('widget_shortcut') ?? DEFAULT_WIDGET_SHORTCUT
+  if (!applyWidgetShortcut(storedWidgetShortcut)) {
+    logger.warn('register widget shortcut failed', { accelerator: storedWidgetShortcut })
+  }
 
   registerIpc({
     todos: todoService,
@@ -146,12 +173,18 @@ function init(): void {
       remindersEnabled: (settingRepo.get('reminders_enabled') ?? '1') === '1',
       appVersion: app.getVersion(),
       dbPath,
-      holidayYears: holidays.getCoveredYears()
+      holidayYears: holidays.getCoveredYears(),
+      widgetShortcut: settingRepo.get('widget_shortcut') ?? DEFAULT_WIDGET_SHORTCUT
     }),
     setAutoLaunch: (enabled) => setAutoLaunch(enabled),
     setRemindersEnabled: (enabled) => {
       settingRepo.set('reminders_enabled', enabled ? '1' : '0')
       return { enabled }
+    },
+    setWidgetShortcut: (accelerator: string) => {
+      const registered = applyWidgetShortcut(accelerator)
+      if (registered) settingRepo.set('widget_shortcut', accelerator)
+      return { accelerator, registered }
     },
     // 设置页已在渲染层二次确认，这里直接退出
     quit: quitNow
@@ -191,15 +224,6 @@ function init(): void {
   tray = trayHandle?.tray ?? null
   // 组件显隐变化时同步托盘菜单勾选态
   widgetWindow.onVisibilityChange = (visible) => trayHandle?.refreshWidgetVisibility(visible)
-
-  // 全局快捷键：Ctrl(⌘)+Alt+W 快速弹出 / 收起桌面组件
-  const shortcutRegistered = globalShortcut.register('CommandOrControl+Alt+W', () => {
-    if (widgetWindow.getState().visible) widgetWindow.hide()
-    else widgetWindow.show(true)
-  })
-  if (!shortcutRegistered) {
-    logger.warn('register global shortcut failed', { accelerator: 'CommandOrControl+Alt+W' })
-  }
 
   scheduler = new SchedulerService({
     settings: settingRepo,

@@ -31,6 +31,7 @@ export function registerIpc(deps: IpcDependencies): void {
   registerReminderChannels(deps.reminder)
   registerWidgetChannels({
     getState: () => deps.widget.getState(),
-    setState: (patch) => deps.widget.applyState(patch)
+    setState: (patch) => deps.widget.applyState(patch),
+    setForm: (form) => deps.widget.setForm(form)
   })
 }
