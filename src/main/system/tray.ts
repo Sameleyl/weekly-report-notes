@@ -1,6 +1,6 @@
 import { Menu, Tray, nativeImage } from 'electron'
 import { logger } from '../utils/logger'
-import { resourcePath } from '../utils/resources'
+import { appIconImage } from '../utils/resources'
 
 export interface TrayDeps {
   showMain: () => void
@@ -21,7 +21,7 @@ export interface TrayHandle {
 
 export function createTray(deps: TrayDeps): TrayHandle | null {
   try {
-    const icon = nativeImage.createFromPath(resourcePath('icon.ico'))
+    const icon = appIconImage()
     const tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon)
     tray.setToolTip('周报便签')
     const menu = Menu.buildFromTemplate([

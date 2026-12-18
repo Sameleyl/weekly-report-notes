@@ -13,6 +13,7 @@
     "build:win": "electron-vite build && electron-builder --win --config electron-builder.yml",
     "test": "vitest run",
     "test:watch": "vitest",
+    "build:icon": "electron scripts/build-icon.mjs",
     "fetch:holidays": "node scripts/fetch-holidays.mjs"
   },
   "dependencies": {

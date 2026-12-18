@@ -64,3 +64,22 @@ CREATE TABLE IF NOT EXISTS holiday (
 
 CREATE INDEX IF NOT EXISTS idx_holiday_year ON holiday(year);
 `
+
+// SQLite schema v2：提醒规则可配置（新增列 + 旧值兼容改写 + fire_times 回填）
+export const SCHEMA_V2 = `
+ALTER TABLE reminder_setting ADD COLUMN fire_times TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE reminder_setting ADD COLUMN start_time TEXT NOT NULL DEFAULT '00:00';
+ALTER TABLE reminder_setting ADD COLUMN end_time TEXT NOT NULL DEFAULT '23:59';
+
+UPDATE reminder_setting
+SET weekday_scope = CASE weekday_scope
+  WHEN 'MON_FRI' THEN '1,2,3,4,5'
+  WHEN 'FRI' THEN '5'
+  ELSE weekday_scope
+END
+WHERE weekday_scope IN ('MON_FRI', 'FRI');
+
+UPDATE reminder_setting
+SET fire_times = '["' || fire_time || '"]'
+WHERE kind = 'reminder' AND (fire_times IS NULL OR fire_times = '[]' OR fire_times = '');
+`

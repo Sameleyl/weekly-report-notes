@@ -1,5 +1,6 @@
 import { BrowserWindow } from 'electron'
 import path from 'node:path'
+import { appIconImage } from '../utils/resources'
 import { isQuitting } from './lifecycle'
 
 let mainWindow: BrowserWindow | null = null
@@ -21,6 +22,7 @@ export function createMainWindow(): BrowserWindow {
     frame: false,
     backgroundColor: '#f2f2f7',
     title: '周报便签',
+    icon: appIconImage(),
     webPreferences: {
       preload: preloadPath(),
       contextIsolation: true,

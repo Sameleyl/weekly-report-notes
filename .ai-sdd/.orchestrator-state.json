@@ -6,6 +6,27 @@
       "fast": false,
       "completed_steps": ["step0", "step1", "step2", "step3"],
       "paused_at": null
+    },
+    "desktop-widget": {
+      "design_mode": "direct",
+      "tier": "Standard",
+      "fast": false,
+      "completed_steps": ["step0", "step1", "step2", "step3"],
+      "paused_at": null
+    },
+    "desktop-widget-pet": {
+      "design_mode": "direct",
+      "tier": "Full",
+      "fast": false,
+      "completed_steps": ["step0", "step1", "step2", "step3"],
+      "paused_at": null
+    },
+    "shortcut-pet-reminder-redesign": {
+      "design_mode": "direct",
+      "tier": "Full",
+      "fast": false,
+      "completed_steps": ["step0", "step1", "step2", "step3"],
+      "paused_at": null
     }
   }
 }

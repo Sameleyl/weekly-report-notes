@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createPetPointerTracker, hasOpenTodos } from '../../src/shared/petView'
+import { createPetPointerTracker, hasOpenTodos, resolvePetVisual } from '../../src/shared/petView'
 
 describe('hasOpenTodos', () => {
   it('存在未完成待办时点亮', () => {
@@ -11,6 +11,16 @@ describe('hasOpenTodos', () => {
     expect(hasOpenTodos([{ status: 'done' }])).toBe(false)
     expect(hasOpenTodos([])).toBe(false)
     expect(hasOpenTodos(null)).toBe(false)
+  })
+})
+
+describe('resolvePetVisual', () => {
+  it('有未完成待办时返回 active 与状态文案', () => {
+    expect(resolvePetVisual(true)).toEqual({ variant: 'active', statusText: '有未完成待办' })
+  })
+
+  it('没有未完成待办时返回 idle 与状态文案', () => {
+    expect(resolvePetVisual(false)).toEqual({ variant: 'idle', statusText: '没有未完成待办' })
   })
 })
 

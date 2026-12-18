@@ -3,6 +3,7 @@ import { isValidDateString } from '../../shared/dateWeek'
 import type {
   HolidayImportInput,
   HolidayListInput,
+  ReminderRuleInput,
   SummaryNoteInput,
   SummaryWeekInput,
   TodoCreateInput,
@@ -180,4 +181,47 @@ export function validateSetForm(payload: unknown): { form: WidgetForm } {
     throw new AppError(ERROR_CODES.VALIDATION_001, 'form 必须为 pet/card')
   }
   return { form }
+}
+
+/** 规则保存入参形状校验（业务规则由共享 validateReminderRuleInput 在服务层校验）。 */
+export function validateSaveReminderRule(payload: unknown): ReminderRuleInput {
+  const obj = asObject(payload)
+  const id = optionalString(obj, 'id')
+  if (id !== undefined && id.length > 100) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'id 超过最大长度 100')
+  }
+
+  const weekdays = obj.weekdays
+  if (!Array.isArray(weekdays) || weekdays.some((day) => typeof day !== 'number')) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'weekdays 必须为数字数组')
+  }
+
+  const startTime = obj.startTime
+  if (typeof startTime !== 'string') {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'startTime 必须为字符串')
+  }
+  const endTime = obj.endTime
+  if (typeof endTime !== 'string') {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'endTime 必须为字符串')
+  }
+
+  const fireTimes = obj.fireTimes
+  if (!Array.isArray(fireTimes) || fireTimes.some((time) => typeof time !== 'string')) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'fireTimes 必须为字符串数组')
+  }
+
+  const enabled = requireBoolean(obj, 'enabled')
+
+  return {
+    ...(id !== undefined ? { id } : {}),
+    weekdays: weekdays as number[],
+    startTime,
+    endTime,
+    fireTimes: fireTimes as string[],
+    enabled
+  }
+}
+
+export function validateDeleteReminderRule(payload: unknown): { id: string } {
+  return { id: requireString(asObject(payload), 'id', 100) }
 }

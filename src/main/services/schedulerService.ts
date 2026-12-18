@@ -1,5 +1,6 @@
 import { powerMonitor } from 'electron'
 import { addDays, formatLocalDate, todayLocal, weekStartOf } from '../../shared/dateWeek'
+import { parseFireTimes, parseWeekdayScope } from '../../shared/reminderRule'
 import type { ReminderPayloadDTO } from '../../shared/types'
 import type { SettingRepository } from '../repositories/settingRepository'
 import type { HolidayService } from './holidayService'
@@ -45,22 +46,26 @@ export class SchedulerService {
       const slots: ReminderSlot[] = this.deps.settings.listReminderSettings().map((row) => ({
         id: row.id,
         kind: row.kind,
-        fireTime: row.fire_time,
-        weekdayScope: row.weekday_scope,
+        fireTimes: row.kind === 'summary' ? [row.fire_time] : parseFireTimes(row.fire_times),
+        weekdays: parseWeekdayScope(row.weekday_scope),
+        startTime: row.start_time,
+        endTime: row.end_time,
         enabled: row.enabled === 1
       }))
       const remindersEnabled = (this.deps.settings.get('reminders_enabled') ?? '1') === '1'
       const plan = planTick({
         now,
         slots,
-        isNonWorkday: this.deps.holidays.isNonWorkday(formatLocalDate(now)),
+        isHoliday: this.deps.holidays.isLegalHoliday(formatLocalDate(now)),
         remindersEnabled,
         hasFired: (key) => this.deps.settings.get(key) !== null
       })
       if (!plan.fireReminder && !plan.fireSummary) return
 
       if (plan.fireReminder) {
-        this.deps.settings.set(plan.reminderKey, '1')
+        for (const key of plan.reminderKeys) {
+          this.deps.settings.set(key, '1')
+        }
         try {
           this.deps.notify(this.deps.payloads.build(plan.date))
         } catch (error) {

@@ -1,0 +1,8 @@
+src/renderer/api/desktop.ts
+src/renderer/stores/useSettings.ts
+src/renderer/pages/SettingsPage.vue
+src/renderer/components/ReminderRuleEditor.vue
+src/renderer/components/ReminderRulesSection.vue
+src/renderer/components/PetMascot.vue
+src/renderer/PetView.vue
+src/renderer/styles/base.css

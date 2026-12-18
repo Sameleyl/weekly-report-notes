@@ -1,5 +1,6 @@
 import type { HolidayService } from '../services/holidayService'
 import type { ReminderPayloadService } from '../services/reminderPayloadService'
+import type { ReminderRuleService } from '../services/reminderRuleService'
 import type { SummaryCopyService } from '../services/summaryCopyService'
 import type { SummaryService } from '../services/summaryService'
 import type { TodoService } from '../services/todoService'
@@ -18,6 +19,7 @@ export interface IpcDependencies extends SettingsChannelDeps {
   summaryCopy: SummaryCopyService
   holidays: HolidayService
   reminder: { payloads: ReminderPayloadService; open: () => void }
+  reminderRules: ReminderRuleService
   widget: WidgetWindowController
 }
 
@@ -28,7 +30,7 @@ export function registerIpc(deps: IpcDependencies): void {
   registerSettingsChannels(deps)
   registerHolidayChannels(deps.holidays)
   registerWindowChannels()
-  registerReminderChannels(deps.reminder)
+  registerReminderChannels({ ...deps.reminder, rules: deps.reminderRules })
   registerWidgetChannels({
     getState: () => deps.widget.getState(),
     setState: (patch) => deps.widget.applyState(patch),

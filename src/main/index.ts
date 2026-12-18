@@ -12,6 +12,7 @@ import { SummaryRepository } from './repositories/summaryRepository'
 import { TodoRepository } from './repositories/todoRepository'
 import { HolidayService } from './services/holidayService'
 import { ReminderPayloadService } from './services/reminderPayloadService'
+import { ReminderRuleService } from './services/reminderRuleService'
 import { SchedulerService } from './services/schedulerService'
 import { SummaryCopyService } from './services/summaryCopyService'
 import { SummaryService } from './services/summaryService'
@@ -20,6 +21,7 @@ import { createEventBus } from './system/eventBus'
 import { ensureDefaultAutoLaunch, getAutoLaunch, setAutoLaunch } from './system/loginItem'
 import { createNotifier } from './system/notifier'
 import { createTray } from './system/tray'
+import { WidgetShortcutManager } from './system/widgetShortcut'
 import { initLogger, logger } from './utils/logger'
 import { holidayJsonPath } from './utils/resources'
 import { setQuitting } from './windows/lifecycle'
@@ -30,8 +32,6 @@ import { WidgetWindowController } from './windows/widgetWindow'
 let db: DB | null = null
 let scheduler: SchedulerService | null = null
 let tray: Tray | null = null
-
-const DEFAULT_WIDGET_SHORTCUT = 'CommandOrControl+Alt+W'
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 
@@ -130,33 +130,31 @@ function init(): void {
 
   ensureDefaultAutoLaunch(settingRepo)
 
+  const reminderRuleService = new ReminderRuleService(settingRepo)
   const reminderWindow = new ReminderWindowController()
   const widgetWindow = new WidgetWindowController(settingRepo, eventBus)
 
-  // 桌面组件全局快捷键（可配置）：按下即在浮标/卡片形态间切换；隐藏态先按当前形态显示
-  let currentWidgetShortcut: string | null = null
-  const applyWidgetShortcut = (accelerator: string): boolean => {
-    if (currentWidgetShortcut) {
+  // 桌面组件全局快捷键（可配置）：先注册新键、失败保留旧键；隐藏/宠物态唤出卡片置顶聚焦，卡片态收起回宠物
+  const shortcutManager = new WidgetShortcutManager({
+    settings: settingRepo,
+    register: (accelerator, callback) => {
       try {
-        globalShortcut.unregister(currentWidgetShortcut)
+        return globalShortcut.register(accelerator, callback)
+      } catch {
+        return false
+      }
+    },
+    unregister: (accelerator) => {
+      try {
+        globalShortcut.unregister(accelerator)
       } catch {
         // 忽略注销失败
       }
-      currentWidgetShortcut = null
-    }
-    if (!accelerator) return true
-    try {
-      const ok = globalShortcut.register(accelerator, () => widgetWindow.toggleForm())
-      if (ok) currentWidgetShortcut = accelerator
-      return ok
-    } catch {
-      return false
-    }
-  }
-  const storedWidgetShortcut = settingRepo.get('widget_shortcut') ?? DEFAULT_WIDGET_SHORTCUT
-  if (!applyWidgetShortcut(storedWidgetShortcut)) {
-    logger.warn('register widget shortcut failed', { accelerator: storedWidgetShortcut })
-  }
+    },
+    onTrigger: () => widgetWindow.toggleForm(),
+    log: logger
+  })
+  shortcutManager.init()
 
   registerIpc({
     todos: todoService,
@@ -167,6 +165,7 @@ function init(): void {
       payloads: payloadService,
       open: () => reminderWindow.open()
     },
+    reminderRules: reminderRuleService,
     widget: widgetWindow,
     getSettings: () => ({
       autoLaunch: getAutoLaunch(),
@@ -174,18 +173,15 @@ function init(): void {
       appVersion: app.getVersion(),
       dbPath,
       holidayYears: holidays.getCoveredYears(),
-      widgetShortcut: settingRepo.get('widget_shortcut') ?? DEFAULT_WIDGET_SHORTCUT
+      widgetShortcut: shortcutManager.getConfigured(),
+      widgetShortcutRegistered: shortcutManager.isRegistered()
     }),
     setAutoLaunch: (enabled) => setAutoLaunch(enabled),
     setRemindersEnabled: (enabled) => {
       settingRepo.set('reminders_enabled', enabled ? '1' : '0')
       return { enabled }
     },
-    setWidgetShortcut: (accelerator: string) => {
-      const registered = applyWidgetShortcut(accelerator)
-      if (registered) settingRepo.set('widget_shortcut', accelerator)
-      return { accelerator, registered }
-    },
+    setWidgetShortcut: (accelerator: string) => shortcutManager.apply(accelerator),
     // 设置页已在渲染层二次确认，这里直接退出
     quit: quitNow
   })

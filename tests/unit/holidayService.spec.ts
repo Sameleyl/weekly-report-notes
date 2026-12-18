@@ -32,6 +32,14 @@ describe('HolidayService', () => {
     expect(service.isNonWorkday('2026-10-09')).toBe(false) // 周五
   })
 
+  it('isLegalHoliday 仅识别法定节假日，不包含普通周末', () => {
+    const { service } = createHarness()
+    expect(service.isLegalHoliday('2026-10-01')).toBe(true)
+    expect(service.isLegalHoliday('2026-10-03')).toBe(false) // 周六非节假日
+    expect(service.isLegalHoliday('2026-10-09')).toBe(false)
+    expect(service.isNonWorkday('2026-10-03')).toBe(true)
+  })
+
   it('导入幂等且刷新缓存与版本', () => {
     const { service, upsertYear, set } = createHarness()
     const json = JSON.stringify({
@@ -45,6 +53,7 @@ describe('HolidayService', () => {
     expect(upsertYear).toHaveBeenCalledTimes(2)
     expect(set).toHaveBeenCalledWith('holiday_dataset_version', '2', expect.any(Number))
     expect(service.isNonWorkday('2027-01-01')).toBe(true)
+    expect(service.isLegalHoliday('2027-01-01')).toBe(true)
   })
 
   it('非法 JSON 抛 ERR_PARSE_001 且不写入', () => {

@@ -1,0 +1,12 @@
+{
+  "totalRequests": 5,
+  "uniqueRequests": [
+    "file:///D:/utils/%E5%91%A8%E6%8A%A5%E4%BE%BF%E7%AD%BE/dist/win-unpacked/resources/app.asar/out/renderer/assets/index-DBauXzx_.js",
+    "file:///D:/utils/%E5%91%A8%E6%8A%A5%E4%BE%BF%E7%AD%BE/dist/win-unpacked/resources/app.asar/out/renderer/assets/base-CKm24HEi.js",
+    "file:///D:/utils/%E5%91%A8%E6%8A%A5%E4%BE%BF%E7%AD%BE/dist/win-unpacked/resources/app.asar/out/renderer/assets/base-BoSfGJuT.css",
+    "file:///D:/utils/%E5%91%A8%E6%8A%A5%E4%BE%BF%E7%AD%BE/dist/win-unpacked/resources/app.asar/out/renderer/assets/index-DHQ1GDU7.css",
+    "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSJXaW5kb3dUZXh0IiBkPSJNMTEuOTkgMkM2LjQ3IDIgMiA2LjQ4IDIgMTJzNC40NyAxMCA5Ljk5IDEwQzE3LjUyIDIyIDIyIDE3LjUyIDIyIDEyUzE3LjUyIDIgMTEuOTkgMnpNMTIgMjBjLTQuNDIgMC04LTMuNTgtOC04czMuNTgtOCA4LTggOCAzLjU4IDggOC0zLjU4IDgtOCA4eiIvPjxwYXRoIGQ9Ik0wIDBoMjR2MjRIMHoiIGZpbGw9Im5vbmUiLz48cGF0aCBmaWxsPSJXaW5kb3dUZXh0IiBkPSJNMTIuNSA3SDExdjZsNS4yNSAzLjE1Ljc1LTEuMjMtNC41LTIuNjd6Ii8+PC9zdmc+"
+  ],
+  "externalHttpRequests": [],
+  "zeroNetworkOk": true
+}

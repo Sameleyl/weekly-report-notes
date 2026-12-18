@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="周报便签 · 今日待办交互原型" />
+  <title>今天 · 周报便签</title>
+  <link rel="stylesheet" href="assets/prototype.css" />
+</head>
+<body data-page="today">
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-square-check-big" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-list-todo" viewBox="0 0 24 24"><path d="m3 5 2 2 4-4M3 12l2 2 4-4M3 19l2 2 4-4M13 6h8M13 13h8M13 20h8"/></symbol>
+    <symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8m-10 4h4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54Z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></symbol>
+    <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6m4-6v6m5-11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16m0 0v6m0-6h6M3 12a9 9 0 0 1 15.5-6.2L21 8m0 0V2m0 6h-6"/></symbol>
+    <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4m0 4h.01"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="m5.45 5.11-2.2 6.6A2 2 0 0 0 3 12v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-.25-.97l-2.2-3.92A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></symbol>
+    <symbol id="i-check-circle-2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  </svg>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html" aria-label="周报便签首页"><span class="brand-mark" aria-hidden="true"></span><span><span class="brand-name">周报便签</span><span class="brand-sub">本地 · 离线</span></span></a>
+      <nav class="primary-nav" aria-label="主导航">
+        <a class="nav-link is-active" href="index.html" aria-current="page"><svg class="icon"><use href="#i-square-check-big"/></svg><span>今日</span></a>
+        <a class="nav-link" href="todos.html"><svg class="icon"><use href="#i-list-todo"/></svg><span>全部待办</span></a>
+        <a class="nav-link" href="summary.html"><svg class="icon"><use href="#i-calendar-days"/></svg><span>周汇总</span></a>
+        <a class="nav-link" href="history.html"><svg class="icon"><use href="#i-archive"/></svg><span>历史周</span></a>
+        <a class="nav-link" href="settings.html"><svg class="icon"><use href="#i-settings"/></svg><span>设置</span></a>
+      </nav>
+      <div class="sidebar-foot"><span class="local-status"><span class="status-dot"></span>本地工作空间</span><p>数据只留在此设备<br />周五 15:00 自动收口</p><a class="reminder-link" href="reminder.html" target="_blank" data-action="打开提醒小窗"><svg class="icon icon-sm"><use href="#i-bell"/></svg>打开提醒小窗</a><a class="widget-link" href="widget.html" target="_blank"><svg class="icon icon-sm"><use href="#i-square-check-big"/></svg>桌面组件</a></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><div><p class="eyebrow">个人工作空间</p><h1>今日待办</h1></div><div class="top-actions"><span class="prototype-badge"><span class="status-dot"></span>交互原型</span><label class="state-control"><span>演示视角</span><select data-state-select aria-label="切换演示状态"><option value="data">数据态</option><option value="loading">加载中</option><option value="empty">空状态</option><option value="error">读取失败</option></select></label></div></header>
+      <main id="app" class="page-main"></main>
+    </div>
+  </div>
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="dialog-title"><div class="dialog-mark"><svg class="icon"><use href="#i-triangle-alert"/></svg></div><h2 id="dialog-title" data-dialog-title>删除这条待办？</h2><p data-dialog-copy></p><div class="dialog-actions"><button class="btn" type="button" data-dialog-cancel>取消</button><button class="btn btn-danger" type="button" data-action="确认删除待办">确认删除</button></div></dialog>
+  <div class="toast" data-toast role="status" aria-live="polite" hidden></div>
+  <script defer src="data/todos.js"></script><script defer src="data/todos.empty.js"></script><script defer src="data/settings.js"></script><script defer src="assets/app.js"></script>
+</body>
+</html>

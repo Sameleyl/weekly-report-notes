@@ -1,1 +1,5 @@
 {"step": "Step 3-7", "name": "SDD 需求分析流水线", "start_ms": 1796784769573, "end_ms": 1796785900839, "duration_s": 1131.3, "status": "ok"}
+{"step": "Step 6-7", "name": "ai-new-change + proposal/specs", "start_ms": 1796867495068, "end_ms": 1796868059980, "duration_s": 564.9, "status": "ok"}
+{"step": "Step 1-4", "name": "resume-verify (skills, managed assets, init artifacts, render artifacts)", "start_ms": 1797491405278, "end_ms": 1797491406369, "duration_s": 1.1, "status": "skip", "note": "already-initialized workspace: 37 skills at user level, managed assets distributed, profile equals baseline"}
+{"step": "Step 5", "name": "context-bootstrap", "start_ms": 1797491498619, "end_ms": 1797491680573, "duration_s": 182.0, "status": "skip", "note": "document-ingest resume point hit: raw has 1 doc already ingested 2026-12-09, no new docs, no context change; code evidence modes not run because gitnexus index is not built"}
+{"step": "Step 7", "name": "ai-proposal-change (proposal + specs)", "start_ms": 1797500430254, "end_ms": 1797500518889, "duration_s": 88.6, "status": "ok", "note": "resume from Phase 3; 1 proposal + 4 specs generated, openspec validate --strict passed"}

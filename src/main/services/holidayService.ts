@@ -21,6 +21,11 @@ export class HolidayService {
     return isWeekend(date) || this.holidaySet.has(date)
   }
 
+  /** 仅判断法定节假日（不包含普通周末），供调度规则一票否决提醒使用。 */
+  isLegalHoliday(date: string): boolean {
+    return this.holidaySet.has(date)
+  }
+
   listYear(year: number): { date: string; name: string }[] {
     return this.holidays.listYear(year)
   }

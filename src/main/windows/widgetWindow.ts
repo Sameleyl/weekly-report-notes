@@ -15,6 +15,8 @@ const MAX_WIDTH = 560
 const MIN_OPACITY = 40
 const MAX_OPACITY = 100
 const MAX_HEIGHT = 10000
+/** 置顶级别：宠物恒置顶、卡片唤出/固定置顶统一使用 screen-saver，可挺过 Win+D「显示桌面」。 */
+const TOP_LEVEL = 'screen-saver'
 
 interface WorkArea {
   x: number
@@ -79,6 +81,8 @@ export class WidgetWindowController {
   private cardBounds: Electron.Rectangle | null = null
   /** 形态切换期间的写回守卫：屏蔽 setBounds 触发的 move/resize 误持久化。 */
   private switching = false
+  /** 快捷键唤出卡片触发的一次性置顶标志（仅内存态，不持久化）。 */
+  private summonedTop = false
   /** 可见性变化回调，用于同步托盘菜单勾选态。 */
   onVisibilityChange: ((visible: boolean) => void) | null = null
 
@@ -177,7 +181,7 @@ export class WidgetWindowController {
       maximizable: false,
       fullscreenable: false,
       skipTaskbar: true,
-      alwaysOnTop: !pet && this.state.pinned,
+      alwaysOnTop: pet || this.state.pinned,
       show: false,
       title: '桌面组件',
       webPreferences: {
@@ -188,8 +192,8 @@ export class WidgetWindowController {
       }
     })
     win.setMenu(null)
-    // 置顶：使用 screen-saver 级别，可挺过 Win+D「显示桌面」；浮标态恒非置顶。
-    if (!pet && this.state.pinned) win.setAlwaysOnTop(true, 'screen-saver')
+    // 置顶：使用 screen-saver 级别，可挺过 Win+D「显示桌面」；宠物态恒置顶，卡片态按 pinned。
+    if (pet || this.state.pinned) win.setAlwaysOnTop(true, TOP_LEVEL)
     win.on('move', () => {
       if (this.switching) return
       const [x, y] = win.getPosition()
@@ -246,14 +250,15 @@ export class WidgetWindowController {
         win.setResizable(false)
         win.setMinimumSize(PET_FORM_SIZE, PET_FORM_SIZE)
         win.setMaximumSize(PET_FORM_SIZE, PET_FORM_SIZE)
-        win.setAlwaysOnTop(false)
+        win.setAlwaysOnTop(true, TOP_LEVEL)
         win.setBounds({ x: petPos.x, y: petPos.y, width: PET_FORM_SIZE, height: PET_FORM_SIZE })
       } else {
         win.setMaximumSize(MAX_WIDTH, MAX_HEIGHT)
         win.setMinimumSize(MIN_WIDTH, 220)
         win.setResizable(true)
         win.setBounds({ x: this.state.x, y: this.state.y, width: this.state.width, height: DEFAULT_HEIGHT })
-        win.setAlwaysOnTop(this.state.pinned, this.state.pinned ? 'screen-saver' : 'normal')
+        const top = this.state.pinned || this.summonedTop
+        win.setAlwaysOnTop(top, top ? TOP_LEVEL : 'normal')
       }
     } catch (error) {
       logger.warn('widget apply geometry failed', {
@@ -271,9 +276,11 @@ export class WidgetWindowController {
     this.state.visible = true
     this.persist()
     this.notifyVisibility(true)
+    // 宠物态任何显示路径均不抢占输入焦点
+    const effectiveFocus = this.state.form === 'pet' ? false : focus
     if (win.isVisible()) {
-      if (focus) win.focus()
-    } else if (focus) {
+      if (effectiveFocus) win.focus()
+    } else if (effectiveFocus) {
       win.show()
       win.focus()
     } else if (win.webContents.isLoading()) {
@@ -288,6 +295,7 @@ export class WidgetWindowController {
 
   hide(): WidgetStateDTO {
     if (this.win && !this.win.isDestroyed()) this.win.hide()
+    this.summonedTop = false
     this.state.visible = false
     this.persist()
     this.notifyVisibility(false)
@@ -313,7 +321,12 @@ export class WidgetWindowController {
     }
     if (typeof patch.pinned === 'boolean' && !isPet) {
       this.state.pinned = patch.pinned
+      // 手动切换固定偏好时清除一次性唤出置顶，按用户偏好生效
+      this.summonedTop = false
       persistCards = true
+    }
+    if (patch.visible === false) {
+      this.summonedTop = false
     }
 
     if (!win.isDestroyed()) {
@@ -352,14 +365,18 @@ export class WidgetWindowController {
 
       if (typeof patch.visible === 'boolean') {
         if (patch.visible) {
-          win.show()
-          win.focus()
+          if (isPet) {
+            win.showInactive()
+          } else {
+            win.show()
+            win.focus()
+          }
         } else {
           win.hide()
         }
       }
       if (typeof patch.pinned === 'boolean' && !isPet) {
-        win.setAlwaysOnTop(this.state.pinned, this.state.pinned ? 'screen-saver' : 'normal')
+        win.setAlwaysOnTop(this.state.pinned, this.state.pinned ? TOP_LEVEL : 'normal')
       }
     }
     if (typeof patch.visible === 'boolean') this.notifyVisibility(patch.visible)
@@ -367,20 +384,32 @@ export class WidgetWindowController {
     return this.getState()
   }
 
-  /** 形态切换：切换窗口约束/尺寸/置顶并广播 `widget:form-changed`。 */
-  setForm(form: WidgetForm): WidgetStateDTO {
-    if (this.state.form === form) return this.getState()
+  /**
+   * 形态切换：切换窗口约束/尺寸/置顶并广播 `widget:form-changed`。
+   * - 默认（IPC `widget:setForm`）：forceTop=false、focus=false → 不强制置顶、不聚焦（showInactive）。
+   * - 快捷键唤出：`{ forceTop: true, focus: true }` → 卡片 screen-saver 置顶并 show()+focus()。
+   * - 宠物分支恒 `screen-saver` 置顶并清 `summonedTop`，不抢焦点。
+   */
+  setForm(
+    form: WidgetForm,
+    opts: { forceTop?: boolean; focus?: boolean } = {}
+  ): WidgetStateDTO {
+    const forceTop = opts.forceTop === true
+    // 宠物态任何路径不得抢占输入焦点，即使调用方传入 focus
+    const focus = form === 'pet' ? false : opts.focus === true
+    if (this.state.form === form && !forceTop && !focus) return this.getState()
     const win = this.browserWindow()
     if (win.isDestroyed()) return this.getState()
 
     this.switching = true
     try {
       if (form === 'pet') {
+        this.summonedTop = false
         this.cardBounds = win.getBounds()
         win.setResizable(false)
         win.setMinimumSize(PET_FORM_SIZE, PET_FORM_SIZE)
         win.setMaximumSize(PET_FORM_SIZE, PET_FORM_SIZE)
-        win.setAlwaysOnTop(false)
+        win.setAlwaysOnTop(true, TOP_LEVEL)
         const petPos = this.currentPetPosition()
         win.setBounds({ x: petPos.x, y: petPos.y, width: PET_FORM_SIZE, height: PET_FORM_SIZE })
       } else {
@@ -394,7 +423,9 @@ export class WidgetWindowController {
           height: DEFAULT_HEIGHT
         }
         win.setBounds({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height })
-        win.setAlwaysOnTop(this.state.pinned, this.state.pinned ? 'screen-saver' : 'normal')
+        const top = forceTop || this.state.pinned || this.summonedTop
+        win.setAlwaysOnTop(top, top ? TOP_LEVEL : 'normal')
+        if (forceTop) this.summonedTop = true
       }
       this.state.form = form
     } catch (error) {
@@ -410,18 +441,40 @@ export class WidgetWindowController {
     this.switching = false
     this.persist()
     this.broadcast?.('widget:form-changed', { form })
-    if (!win.isDestroyed()) win.showInactive()
+    if (!win.isDestroyed()) {
+      if (focus) {
+        win.show()
+        win.focus()
+      } else {
+        win.showInactive()
+      }
+    }
     return this.getState()
   }
 
-  /** 切换形态入口（全局快捷键）：隐藏态按当前 form 显示并聚焦；可见态在 pet↔card 间切换。 */
+  /** 快捷键唤出卡片：强制 screen-saver 置顶、show()+focus() 并恢复可见态。 */
+  private activateCard(): void {
+    this.summonedTop = true
+    this.setForm('card', { forceTop: true, focus: true })
+    const win = this.win
+    if (win && !win.isDestroyed() && win.isVisible()) {
+      this.state.visible = true
+      this.persist()
+      this.notifyVisibility(true)
+    }
+  }
+
+  /** 切换形态入口（全局快捷键）：隐藏→唤出卡片；可见 pet→card；可见 card→pet。 */
   toggleForm(): WidgetStateDTO {
     const win = this.browserWindow()
     if (!win.isVisible()) {
-      this.show(true)
+      this.activateCard()
       return this.getState()
     }
-    return this.setForm(this.state.form === 'pet' ? 'card' : 'pet')
+    if (this.state.form === 'pet') {
+      return this.setForm('card', { forceTop: true, focus: true })
+    }
+    return this.setForm('pet')
   }
 
   /** 启动时恒为浮标态，并按上次可见状态恢复组件（不抢占焦点）。 */

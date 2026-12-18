@@ -6,6 +6,8 @@ import type {
   IpcChannel,
   IpcInput,
   IpcOutput,
+  ReminderRuleDTO,
+  ReminderRuleInput,
   SummaryNoteInput,
   SummaryWeekInput,
   TodoCreateInput,
@@ -71,6 +73,11 @@ export const api = {
 
   getReminder: () => invoke('reminder:get', undefined),
   openReminder: () => invoke('reminder:open', undefined),
+  listReminderRules: (): Promise<ReminderRuleDTO[]> => invoke('reminder:listRules', undefined),
+  saveReminderRule: (input: ReminderRuleInput): Promise<ReminderRuleDTO> =>
+    invoke('reminder:saveRule', input),
+  deleteReminderRule: (id: string): Promise<{ id: string; deleted: true }> =>
+    invoke('reminder:deleteRule', { id }),
 
   getWidgetState: () => invoke('widget:getState', undefined),
   setWidgetState: (patch: WidgetStatePatch) => invoke('widget:setState', patch),

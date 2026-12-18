@@ -4,7 +4,7 @@
       <div>
         <p class="eyebrow">偏好与数据</p>
         <h2>设置</h2>
-        <p>设置只影响这台设备。提醒时点与周五汇总口径保持固定。</p>
+        <p>设置只影响这台设备。待办提醒规则可按需配置；周五汇总口径固定。</p>
       </div>
     </div>
 
@@ -39,7 +39,7 @@
           <div class="setting-row">
             <div class="setting-copy">
               <strong>待办提醒</strong>
-              <span>总开关关闭后，当日两次提醒与周五自动汇总都暂停</span>
+              <span>总开关关闭后，待办提醒与周五自动汇总都暂停</span>
             </div>
             <label class="switch">
               <input
@@ -52,15 +52,65 @@
               <span class="switch-track"></span>
             </label>
           </div>
+        </div>
+      </section>
+
+      <section class="settings-group">
+        <ReminderRulesSection />
+      </section>
+
+      <section class="settings-group">
+        <div class="settings-group-title">
+          <h2>桌面组件</h2>
+          <p>用一组快捷键随时唤出卡片或收起回宠物形态。</p>
+        </div>
+        <div>
           <div class="setting-row">
             <div class="setting-copy">
-              <strong>提醒时间</strong>
-              <span>仅展示今日新增与历史未完成待办（口径固定）</span>
+              <strong>唤出快捷键</strong>
+              <span>组件隐藏或处于宠物态时按下即展开为卡片并置顶聚焦；卡片态再按收起回宠物</span>
             </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap">
-              <span class="summary-fixed">11:30</span>
-              <span class="summary-fixed">16:30</span>
+            <div class="shortcut-controls">
+              <code class="path-value">{{ shortcutLabel }}</code>
+              <button
+                class="btn"
+                type="button"
+                :disabled="store.state.savingShortcut"
+                @click="startRecording"
+              >
+                {{ recording ? '按下组合键…' : '修改' }}
+              </button>
+              <button
+                v-if="settings.widgetShortcut !== DEFAULT_WIDGET_SHORTCUT || !settings.widgetShortcutRegistered"
+                class="btn btn-quiet"
+                type="button"
+                :disabled="store.state.savingShortcut || recording"
+                @click="restoreDefault"
+              >
+                恢复默认
+              </button>
+              <button
+                v-if="settings.widgetShortcut"
+                class="btn btn-quiet"
+                type="button"
+                :disabled="store.state.savingShortcut || recording"
+                @click="clearShortcut"
+              >
+                清除
+              </button>
             </div>
+          </div>
+          <div class="shortcut-feedback">
+            <p v-if="settings.widgetShortcut && !settings.widgetShortcutRegistered" class="field-error" role="alert">
+              快捷键注册失败（可能被其他程序占用），请重新录制或恢复默认
+            </p>
+            <p v-else-if="!settings.widgetShortcut" class="field-help">
+              未设置唤出快捷键；仍可单击宠物或托盘显示组件。
+            </p>
+            <p v-if="recording" class="import-message shortcut-guide" role="status">
+              请按下包含 Ctrl / Alt / Shift / Win 中至少一个修饰键的组合键，按 Esc 取消
+            </p>
+            <p v-if="recording && recordHint" class="field-error" role="alert">{{ recordHint }}</p>
           </div>
         </div>
       </section>
@@ -152,14 +202,57 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
+import { DEFAULT_WIDGET_SHORTCUT } from '../../shared/shortcut'
 import { toast } from '../api/toast'
 import AppIcon from '../components/AppIcon.vue'
+import ReminderRulesSection from '../components/ReminderRulesSection.vue'
 import { useSettings } from '../stores/useSettings'
 
 const store = useSettings()
 const settings = computed(() => store.state.settings)
 const importMessage = ref<{ error: boolean; text: string } | null>(null)
+const recording = ref(false)
+const recordHint = ref('')
+
+const MODIFIER_LABELS: Record<string, string> = {
+  CommandOrControl: 'Ctrl',
+  Control: 'Ctrl',
+  CmdOrCtrl: 'Ctrl',
+  Command: 'Cmd',
+  Cmd: 'Cmd',
+  Alt: 'Alt',
+  Option: 'Alt',
+  Shift: 'Shift',
+  Super: 'Win',
+  Meta: 'Win'
+}
+const SPECIAL_KEYS: Record<string, string> = {
+  ' ': 'Space',
+  Escape: 'Esc',
+  ArrowUp: 'Up',
+  ArrowDown: 'Down',
+  ArrowLeft: 'Left',
+  ArrowRight: 'Right',
+  PageUp: 'PageUp',
+  PageDown: 'PageDown',
+  Home: 'Home',
+  End: 'End',
+  Insert: 'Insert',
+  Delete: 'Delete',
+  Backspace: 'Backspace',
+  Enter: 'Enter',
+  Tab: 'Tab'
+}
+
+const shortcutLabel = computed(() => {
+  const accelerator = settings.value?.widgetShortcut ?? ''
+  if (!accelerator) return '未设置'
+  return accelerator
+    .split('+')
+    .map((part) => MODIFIER_LABELS[part] ?? SPECIAL_KEYS[part] ?? part)
+    .join(' + ')
+})
 
 const currentYear = new Date().getFullYear()
 const currentYearMissing = computed(
@@ -174,6 +267,68 @@ function onAutoLaunch(event: Event): void {
 function onReminders(event: Event): void {
   void store.setRemindersEnabled((event.target as HTMLInputElement).checked)
 }
+
+function acceleratorFromEvent(event: KeyboardEvent): string | null {
+  if (['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return null
+  const parts: string[] = []
+  if (event.ctrlKey) parts.push('CommandOrControl')
+  if (event.altKey) parts.push('Alt')
+  if (event.shiftKey) parts.push('Shift')
+  if (event.metaKey) parts.push('Super')
+  if (parts.length === 0) return null
+  const key = SPECIAL_KEYS[event.key] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key)
+  return [...parts, key].join('+')
+}
+
+function onRecordKey(event: KeyboardEvent): void {
+  if (!recording.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (event.key === 'Escape') {
+    stopRecording()
+    return
+  }
+  const accelerator = acceleratorFromEvent(event)
+  if (!accelerator) {
+    recordHint.value = '快捷键必须包含至少一个修饰键（Ctrl / Alt / Shift / Win）'
+    return
+  }
+  recordHint.value = ''
+  stopRecording()
+  void saveShortcut(accelerator)
+}
+
+function startRecording(): void {
+  if (recording.value) return
+  recordHint.value = ''
+  recording.value = true
+  window.addEventListener('keydown', onRecordKey, true)
+}
+
+function stopRecording(): void {
+  recording.value = false
+  recordHint.value = ''
+  window.removeEventListener('keydown', onRecordKey, true)
+}
+
+async function saveShortcut(accelerator: string): Promise<void> {
+  const result = await store.setWidgetShortcut(accelerator)
+  if (result.registered) toast.success(`快捷键已更新为 ${shortcutLabel.value}`)
+}
+
+async function restoreDefault(): Promise<void> {
+  const result = await store.setWidgetShortcut(DEFAULT_WIDGET_SHORTCUT)
+  if (result.registered) toast.success(`快捷键已恢复为 ${shortcutLabel.value}`)
+}
+
+async function clearShortcut(): Promise<void> {
+  const result = await store.setWidgetShortcut('')
+  if (result.registered) toast.success('已清除唤出快捷键')
+}
+
+onUnmounted(() => {
+  stopRecording()
+})
 
 async function onImportFile(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
@@ -197,3 +352,18 @@ function onQuit(): void {
   }
 }
 </script>
+
+<style scoped>
+.shortcut-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.shortcut-feedback {
+  padding-bottom: 6px;
+}
+.shortcut-guide {
+  margin: 2px 0 0;
+}
+</style>

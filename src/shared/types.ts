@@ -59,6 +59,27 @@ export interface SettingsDTO {
   dbPath: string
   holidayYears: number[]
   widgetShortcut: string
+  widgetShortcutRegistered: boolean
+}
+
+/** 待办提醒规则（列表/保存返回值）。 */
+export interface ReminderRuleDTO {
+  id: string
+  weekdays: number[]
+  startTime: string
+  endTime: string
+  fireTimes: string[]
+  enabled: boolean
+}
+
+/** 待办提醒规则保存入参；`id` 缺省=新增。 */
+export interface ReminderRuleInput {
+  id?: string
+  weekdays: number[]
+  startTime: string
+  endTime: string
+  fireTimes: string[]
+  enabled: boolean
 }
 
 /** 桌面组件形态：浮标（宠物态）或完整卡片。 */
@@ -149,6 +170,9 @@ export interface IpcContract {
   'window:close': { input: undefined; output: { closed: true } }
   'reminder:get': { input: undefined; output: ReminderPayloadDTO }
   'reminder:open': { input: undefined; output: { opened: true } }
+  'reminder:listRules': { input: undefined; output: ReminderRuleDTO[] }
+  'reminder:saveRule': { input: ReminderRuleInput; output: ReminderRuleDTO }
+  'reminder:deleteRule': { input: { id: string }; output: { id: string; deleted: true } }
   'widget:getState': { input: undefined; output: WidgetStateDTO }
   'widget:setState': { input: WidgetStatePatch; output: WidgetStateDTO }
   'widget:setForm': { input: { form: WidgetForm }; output: WidgetStateDTO }
@@ -183,6 +207,9 @@ export const IPC_CHANNELS = [
   'window:close',
   'reminder:get',
   'reminder:open',
+  'reminder:listRules',
+  'reminder:saveRule',
+  'reminder:deleteRule',
   'widget:getState',
   'widget:setState',
   'widget:setForm',

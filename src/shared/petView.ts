@@ -74,3 +74,15 @@ export function createPetPointerTracker(options: PetPointerOptions): PetPointerT
 export function hasOpenTodos(items: ReadonlyArray<{ status: string }> | null | undefined): boolean {
   return !!items && items.some((item) => item.status === 'open')
 }
+
+export interface PetVisual {
+  variant: 'active' | 'idle'
+  statusText: string
+}
+
+/** 宠物视觉状态派生：有未完成待办为 active，否则 idle。 */
+export function resolvePetVisual(hasOpen: boolean): PetVisual {
+  return hasOpen
+    ? { variant: 'active', statusText: '有未完成待办' }
+    : { variant: 'idle', statusText: '没有未完成待办' }
+}

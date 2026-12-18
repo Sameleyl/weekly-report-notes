@@ -1,0 +1,67 @@
+{
+  "targets": [
+    {
+      "type": "page",
+      "title": "",
+      "url": "file:///D:/utils/%E5%91%A8%E6%8A%A5%E4%BE%BF%E7%AD%BE/dist/win-unpacked/resources/app.asar/out/renderer/widget.html"
+    },
+    {
+      "type": "page",
+      "title": "",
+      "url": "file:///D:/utils/%E5%91%A8%E6%8A%A5%E4%BE%BF%E7%AD%BE/dist/win-unpacked/resources/app.asar/out/renderer/index.html"
+    }
+  ],
+  "settingsPage": {
+    "hasTitle": true,
+    "hasReminderSection": true,
+    "hasShortcutSection": true,
+    "hasDefault1130": true,
+    "hasDefault1630": true,
+    "ruleRowCount": 2,
+    "shortcutLabel": "Ctrl + Alt + W"
+  },
+  "shortcutRecord": {
+    "ok": true,
+    "before": "Ctrl + Alt + W",
+    "after": "Ctrl + Alt + F9",
+    "recordingGuide": true,
+    "errorBefore": [
+      "快捷键注册失败（可能被其他程序占用），请重新录制或恢复默认"
+    ],
+    "errorAfter": []
+  },
+  "shortcutRestoreDefault": {
+    "ok": true,
+    "label": "Ctrl + Alt + F9",
+    "errors": [
+      "快捷键注册失败（可能被其他程序占用），请重新录制或恢复默认"
+    ]
+  },
+  "ruleCreate": {
+    "ok": true,
+    "rows": 3,
+    "rowTexts": [
+      "周一、周二、周三、周四、周五、周六 09:00–18:00 已启用 10:00",
+      "周一至周五 全天 已启用 11:30",
+      "周一至周五 全天 已启用 16:30"
+    ],
+    "createdRowText": "周一、周二、周三、周四、周五、周六 09:00–18:00 已启用 10:00",
+    "editorStillOpen": false
+  },
+  "ruleDelete": {
+    "ok": true,
+    "rows": 2,
+    "remain": [
+      "周一至周五 全天 已启用 11:30",
+      "周一至周五 全天 已启用 16:30"
+    ]
+  },
+  "petPage": {
+    "hasMascotSvg": true,
+    "hasTodoGlyph": true,
+    "hasStatusDot": true,
+    "ariaLabel": "没有未完成待办",
+    "badgeText": null,
+    "bodyText": ""
+  }
+}

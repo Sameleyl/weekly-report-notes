@@ -1740,17 +1740,11 @@ body.widget-body {
 .pet {
   box-sizing: border-box;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
   width: 100vw;
   height: 100vh;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: var(--shadow-float);
-  backdrop-filter: saturate(180%) blur(20px);
+  background: transparent;
   color: var(--label);
   cursor: grab;
   user-select: none;
@@ -1759,22 +1753,10 @@ body.widget-body {
 .pet:active {
   cursor: grabbing;
 }
-.pet-label {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-.pet-dot {
-  width: 8px;
-  height: 8px;
+.pet:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--blue) 55%, transparent);
+  outline-offset: -3px;
   border-radius: 50%;
-  background: var(--tertiary);
-  opacity: 0.5;
-}
-.pet-dot.is-active {
-  background: var(--blue);
-  opacity: 1;
 }
 .widget-composer {
   display: flex;
