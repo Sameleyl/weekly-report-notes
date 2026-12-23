@@ -11,8 +11,6 @@ export function useSummary(initialWeekStart?: string) {
     todoDates: {} as Record<string, string>,
     loading: false,
     generating: false,
-    savingNote: false,
-    noteDraft: '',
     mondayTip: false
   })
 
@@ -27,7 +25,6 @@ export function useSummary(initialWeekStart?: string) {
       const dateMap: Record<string, string> = {}
       for (const todo of allTodos) dateMap[todo.id] = todo.todoDate
       state.todoDates = dateMap
-      state.noteDraft = state.summary?.note ?? ''
     } catch (error) {
       reportError(error)
     } finally {
@@ -39,7 +36,6 @@ export function useSummary(initialWeekStart?: string) {
     state.generating = true
     try {
       state.summary = await api.generateSummary({ weekStart: state.weekStart })
-      state.noteDraft = state.summary.note
       toast.success('已生成当周汇总')
     } catch (error) {
       reportError(error)
@@ -48,26 +44,9 @@ export function useSummary(initialWeekStart?: string) {
     }
   }
 
-  async function saveNote(): Promise<void> {
-    if (!state.summary) return
-    if (state.noteDraft.length > 2000) {
-      toast.error('备注不能超过 2000 字')
-      return
-    }
-    state.savingNote = true
+  async function copy(date?: string): Promise<void> {
     try {
-      state.summary = await api.updateSummaryNote({ weekStart: state.weekStart, note: state.noteDraft })
-      toast.success('备注已保存')
-    } catch (error) {
-      reportError(error)
-    } finally {
-      state.savingNote = false
-    }
-  }
-
-  async function copy(): Promise<void> {
-    try {
-      await api.copySummary(state.weekStart)
+      await api.copySummary(state.weekStart, date)
       toast.success('已复制到剪贴板')
     } catch (error) {
       reportError(error)
@@ -113,7 +92,7 @@ export function useSummary(initialWeekStart?: string) {
     unsubscribe?.()
   })
 
-  return { state, load, generate, saveNote, copy, checkMondayTip, setWeekStart }
+  return { state, load, generate, copy, checkMondayTip, setWeekStart }
 }
 
 export function useSummaryHistory() {

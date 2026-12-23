@@ -1,69 +1,135 @@
 <template>
-  <div v-if="checklist" class="pet-checklist" role="dialog" aria-label="待办清单" @click.self="dismiss">
-    <ul class="checklist-list">
+  <div v-if="checklist" class="pet-todo-bubble" role="dialog" aria-label="未完成待办">
+    <div class="todo-bubble-head">
+      <span class="todo-bubble-title">待办</span>
+      <span class="todo-bubble-count">{{ checklist.totalOpenCount }} 项未完成</span>
+      <button class="todo-bubble-close" type="button" aria-label="关闭" title="关闭" @click="dismiss">×</button>
+    </div>
+    <ul class="todo-bubble-list">
       <li v-for="item in checklist.items" :key="item.id">
-        <button type="button" class="checklist-item" @click="toggle(item.id)">
-          <span class="checklist-content">{{ item.content }}</span>
-          <span class="checklist-meta">
-            {{ item.todoDate }}
-            <span v-if="item.overdue" class="checklist-overdue">逾期</span>
-          </span>
+        <button
+          class="todo-bubble-row"
+          type="button"
+          :title="item.content"
+          :disabled="pendingId === item.id"
+          @click="toggle(item.id)"
+        >
+          <span class="todo-checkbox" :class="{ 'is-pending': pendingId === item.id }" aria-hidden="true"></span>
+          <span class="todo-text">{{ item.content }}</span>
+          <span v-if="item.overdue" class="todo-overdue">逾期</span>
         </button>
       </li>
     </ul>
-    <p v-if="checklist.truncated" class="checklist-hint">
-      打开主窗口查看全部（共 {{ checklist.totalOpenCount }} 项）
+    <p v-if="checklist.truncated || checklist.totalOpenCount > checklist.items.length" class="todo-bubble-hint">
+      还有 {{ checklist.totalOpenCount - checklist.items.length }} 项，打开主窗口查看全部
     </p>
-    <button type="button" class="checklist-close" @click="dismiss">关闭</button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { ref, watch } from 'vue'
 import type { PetChecklistView } from '../../shared/types'
 
-defineProps<{ checklist: PetChecklistView | null }>()
+const props = defineProps<{ checklist: PetChecklistView | null }>()
 const emit = defineEmits<{
   (event: 'toggle', todoId: string): void
   (event: 'dismiss'): void
 }>()
 
+const pendingId = ref<string | null>(null)
+
+watch(
+  () => props.checklist,
+  () => {
+    pendingId.value = null
+  }
+)
+
 function toggle(todoId: string): void {
+  if (pendingId.value) return
+  pendingId.value = todoId
   emit('toggle', todoId)
 }
 
 function dismiss(): void {
   emit('dismiss')
 }
-
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') dismiss()
-}
-
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <style scoped>
-.pet-checklist {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px;
-  box-sizing: border-box;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
-  overflow: auto;
-  font-size: 11px;
+/* 对齐 dsh-pet 原生气泡：白色半透明圆泡 + 底部小尾巴 + 幼圆/圆体字体。 */
+.pet-todo-bubble {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: max-content;
+  min-width: 210px;
+  max-width: 340px;
+  box-sizing: content-box;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #2b2b2b;
+  font-family: 'YouYuan', '幼圆', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.14),
+    0 1px 3px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
 }
 
-.checklist-list {
+.pet-todo-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  border: 8px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.92);
+  border-bottom: none;
+}
+
+.todo-bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.todo-bubble-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: #1f1f1f;
+}
+
+.todo-bubble-count {
+  font-size: 12px;
+  color: rgba(43, 43, 43, 0.55);
+}
+
+.todo-bubble-close {
+  margin-left: auto;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(43, 43, 43, 0.08);
+  color: rgba(43, 43, 43, 0.65);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  flex: none;
+}
+
+.todo-bubble-close:hover {
+  background: rgba(43, 43, 43, 0.16);
+}
+
+.todo-bubble-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -72,54 +138,64 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   gap: 2px;
 }
 
-.checklist-item {
+.todo-bubble-row {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-  padding: 3px 4px;
+  min-width: 0;
+  padding: 4px 2px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   text-align: left;
   cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.todo-bubble-row:hover:not(:disabled) {
+  background: rgba(43, 43, 43, 0.06);
+}
+
+.todo-bubble-row:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.todo-checkbox {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1.5px solid rgba(43, 43, 43, 0.5);
+  background: rgba(255, 255, 255, 0.8);
+  box-sizing: border-box;
+}
+
+.todo-checkbox.is-pending {
+  background: #5aa8b8;
+  border-color: #5aa8b8;
+}
+
+.todo-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-overdue {
+  flex: none;
   font-size: 11px;
-}
-
-.checklist-item:hover {
-  background: #eef4f8;
-}
-
-.checklist-content {
-  color: #1f2937;
-  word-break: break-all;
-}
-
-.checklist-meta {
-  color: #6b7280;
-  font-size: 10px;
-}
-
-.checklist-overdue {
-  margin-left: 4px;
   color: #c2410c;
   font-weight: 600;
 }
 
-.checklist-hint {
-  margin: 2px 0 0;
-  color: #6b7280;
-  font-size: 10px;
-}
-
-.checklist-close {
-  margin-top: auto;
-  align-self: flex-end;
-  padding: 2px 8px;
-  border: none;
-  border-radius: 6px;
-  background: #e5e7eb;
-  font-size: 10px;
-  cursor: pointer;
+.todo-bubble-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: rgba(43, 43, 43, 0.55);
 }
 </style>

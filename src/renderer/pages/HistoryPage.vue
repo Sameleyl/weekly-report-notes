@@ -2,9 +2,9 @@
   <section>
     <div class="page-intro">
       <div>
-        <p class="eyebrow">每周归档</p>
+        <p class="eyebrow">历史归档</p>
         <h2>每一周，都有清晰收口</h2>
-        <p>历史周保留生成时的完成状态与备注，不被之后的修改带走。</p>
+        <p>历史汇总保留生成时的完成状态，不被之后的修改带走。</p>
       </div>
       <RouterLink class="btn" to="/summary">
         <AppIcon name="calendar-days" size="sm" />回到本周
@@ -38,7 +38,6 @@
               <strong>{{ shortDate(row.weekStart) }} — {{ shortDate(row.weekEnd) }}</strong>
               <span>
                 {{ row.weekStart.slice(0, 4) }} 年 · 第 {{ isoWeekNumber(row.weekStart) }} 周
-                <template v-if="row.notePreview"> · 含备注</template>
               </span>
             </div>
           </div>

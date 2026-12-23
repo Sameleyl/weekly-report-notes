@@ -13,5 +13,5 @@ export function registerSummaryChannels(summaries: SummaryService, summaryCopy: 
   handle('summary:generateManual', validateSummaryWeek, (input) => summaries.generate(input.weekStart, 'manual'))
   handle('summary:updateNote', validateSummaryUpdateNote, (input) => summaries.updateNote(input.weekStart, input.note))
   handle('summary:list', validateNoInput, () => summaries.list())
-  handle('summary:copy', validateSummaryCopy, (input) => summaryCopy.copy(input.weekStart))
+  handle('summary:copy', validateSummaryCopy, (input) => summaryCopy.copy(input.weekStart, input.date))
 }

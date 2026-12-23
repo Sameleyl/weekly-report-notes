@@ -49,8 +49,7 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
-          pet: resolve(__dirname, 'src/renderer/pet.html'),
-          widget: resolve(__dirname, 'src/renderer/widget.html')
+          pet: resolve(__dirname, 'src/renderer/pet.html')
         }
       }
     }

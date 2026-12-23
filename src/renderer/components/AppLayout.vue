@@ -35,9 +35,6 @@
         <div class="sidebar-foot">
           <span class="local-status"><span class="status-dot"></span>本地工作空间</span>
           <p>数据只留在此设备<br />周五 16:30 自动收口</p>
-          <button type="button" class="widget-link" @click="showWidget">
-            <AppIcon name="square-check-big" size="sm" />桌面组件
-          </button>
         </div>
       </aside>
       <div class="workspace">
@@ -86,14 +83,6 @@ async function toggleMaximize(): Promise<void> {
 async function closeWindow(): Promise<void> {
   try {
     await api.closeWindow()
-  } catch (error) {
-    reportError(error)
-  }
-}
-
-async function showWidget(): Promise<void> {
-  try {
-    await api.setWidgetState({ visible: true })
   } catch (error) {
     reportError(error)
   }

@@ -27,6 +27,13 @@
       "fast": false,
       "completed_steps": ["step0", "step1", "step2", "step3"],
       "paused_at": null
+    },
+    "desktop-pet-subsystem": {
+      "design_mode": "direct",
+      "tier": "Full",
+      "fast": false,
+      "completed_steps": ["step0", "step1", "step2"],
+      "paused_at": null
     }
   }
 }

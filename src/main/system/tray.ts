@@ -7,8 +7,6 @@ export interface TrayDeps {
   generateSummary: () => void
   getPetVisible: () => boolean
   togglePetVisible: (visible: boolean) => void
-  getWidgetVisible: () => boolean
-  toggleWidget: (visible: boolean) => void
   getAutoLaunch: () => boolean
   toggleAutoLaunch: (enabled: boolean) => void
   quit: () => void
@@ -16,8 +14,6 @@ export interface TrayDeps {
 
 export interface TrayHandle {
   tray: Tray
-  /** 同步托盘菜单里「显示桌面组件」的勾选态。 */
-  refreshWidgetVisibility: (visible: boolean) => void
   /** 同步托盘菜单里「显示桌面宠物」的勾选态。 */
   refreshPetVisibility: (visible: boolean) => void
 }
@@ -44,20 +40,6 @@ export function createTray(deps: TrayDeps): TrayHandle | null {
           }
         }
       },
-      {
-        label: '显示桌面组件',
-        type: 'checkbox',
-        checked: deps.getWidgetVisible(),
-        click: (item) => {
-          try {
-            deps.toggleWidget(item.checked)
-          } catch (error) {
-            logger.warn('tray toggle widget failed', {
-              message: error instanceof Error ? error.message : String(error)
-            })
-          }
-        }
-      },
       { type: 'separator' },
       {
         label: '开机自启',
@@ -77,14 +59,10 @@ export function createTray(deps: TrayDeps): TrayHandle | null {
       { label: '退出', click: () => deps.quit() }
     ])
     tray.setContextMenu(menu)
-    const widgetItem = menu.items.find((item) => item.label === '显示桌面组件')
     const petItem = menu.items.find((item) => item.label === '显示桌面宠物')
     tray.on('double-click', () => deps.showMain())
     return {
       tray,
-      refreshWidgetVisibility: (visible: boolean) => {
-        if (widgetItem) widgetItem.checked = visible
-      },
       refreshPetVisibility: (visible: boolean) => {
         if (petItem) petItem.checked = visible
       }

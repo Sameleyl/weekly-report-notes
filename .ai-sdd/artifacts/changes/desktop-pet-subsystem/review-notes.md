@@ -39,5 +39,30 @@ Phase 0.1 已基于用户手动下载的 `dsh-pet-main` 快照完成核对与回
 ## 测试与验证记录
 
 - `npm run typecheck`：退出码 0。
-- `npm test`：退出码 0，16 文件 / 128 用例全部通过。
-- `npm run build`：退出码 0，产出 `out/renderer/pet.html`、`out/renderer/pet-packs/default-fish/manifest.json` 与 5 段 webm 素材（idle/focus/celebrate/alert/sleep.webm，共约 2.1MB），无 `out/renderer/reminder.html`。
+- `npm test`：退出码 0，17 文件 / 126 用例全部通过。
+- `npm run build`：退出码 0，产出 `out/renderer/pet.html`、`out/renderer/pet-packs/default-fish/manifest.json` 与 5 段 webm 素材（idle/focus/celebrate/alert/sleep.webm，共约 2.1MB），无 `reminder.html`、无 `widget.html`。
+- `npm run build:win`：退出码 0，产出 `dist/周报便签-Setup-0.1.3.exe`。
+
+## 追加修复（用户人工测试反馈，2026-12-23；用户明确指令，超出原 spec/contracts）
+
+1. **宠物不可见 + 滚动条**：`PetWindowManager.init()` 对迁移/历史坐标按当前 `size` 调用 `resolveVisiblePosition` 回退可见区并持久化；`pet.html` 增加全屏无滚动条透明 reset；`petPackLoader` 改为 Vite 静态 `import.meta.glob` 打包 manifest，避免 `file://` fetch 失败；`PetStage` 增加 `preload="auto"` 与显式 `video.play()`。
+2. **移除桌面组件（卡片）**：删除 `widgetWindow.ts`、`ipc/channels/widget.ts`、`WidgetApp/WidgetRoot/widget.html/widget.ts`、`widgetWindow.spec.ts`；移除 `widget:*` IPC、`WidgetStateDTO/Patch`、托盘/设置/侧边栏入口与 Vite widget 入口。`widget_shortcut` 配置键保留用于宠物显隐快捷键。该项与 contracts D12「保留卡片」冲突，按用户最新指令执行。
+3. **周汇总改按日总结并移除备注**：`SummaryPage` 移除备注区与整周切换，始终按选中日期展示当日完成/未完成；默认选今天（历史周选周五）；复制改为按日（`summary:copy` 新增可选 `date`，`SummaryCopyService` 按 `todoDates` 过滤且不再输出备注段）；`HistoryPage` 移除备注文案。后端 weekly 快照/自动生成周期未改，仅展示与复制口径按日。
+
+## 追加修复 2（用户人工测试反馈，2026-12-23；0.1.4）
+
+1. **待办气泡关不掉 / 右键菜单点击失灵**：鼠标移到浮层时离开命中区会重新开启整窗穿透 → `PetStage` 增加 `interactive` 守卫（浮层打开强制可点击），根节点/背景点击与 Esc 收起；`PetWindowManager`/`PetDirector` 按实例独立维护清单。
+2. **待办气泡改为 dsh-pet 原生风格**：`PetChecklist.vue` 白色半透明圆泡 + 底部小尾巴 + 圆体字 + 勾选框，超长文本省略并 `title` 显示完整内容。
+3. **右键菜单保留原生操作**：`manifest.json` 新增 `actionGroups`（16 组 115 个 dsh-pet 动画，随机分类组标注 `random: true`），菜单支持分组折叠点播；资产回填全部 115 段 webm。
+
+## 追加修复 3（用户人工测试反馈，2026-12-23；0.1.5）
+
+1. **左键 toggle 待办气泡**：`PetDirector.handleIntent('left-click')` 已有清单则关闭；无待办返回 `accepted:false` 供渲染层播放随机动作。
+2. **待办气泡去滚动条**：`PetChecklist.vue` 移除 `max-height/overflow-y:auto`。
+3. **移除该宠物 + 退出语义澄清**：新增 `menu-remove-pet` 意图与 `PetWindowManager.removeInstance()`（销毁窗口、持久化、至少保留 1 只），`PetInstanceViewDTO` 增加 `canRemovePet`；右键菜单新增「移除该宠物」，原「退出」改名「退出应用」（仍为退出应用而非删除宠物）。历史遗留的 `pet-2` 实例可由用户手动移除；`init()` 增加同 id 去重防御。
+4. **完成任一待办即庆祝**：`PetDirector.recompute` 对任何 `status && completed` 进入 `celebrate`，6s 后回常规态；新增待办仍打断庆祝。
+5. **无待办左键 / 待机 30s 随机动作**：`pickRandomAction` 从 `random: true` 动作组抽取（排除上一次）；`PetStage` 增加 `overrideIsAction` 互斥（播放中忽略新动作，不覆盖不排队）并抛出 `action-start/action-end`；`PetApp` 在语义 `idle`、无浮层、无动作播放时每 30s 随机播放一次。
+6. **动作全部加入右键菜单**：115 个动画 16 组全部可点播，分组可折叠。
+7. 关于「alt+ctrl+w 出现两只宠物」：代码路径中快捷键仅调用 `toggleVisibility()`（hide/show），不创建实例；用户库中 `pet-2` 为历史「新增宠物」产生的持久化实例，故 `showAll()` 一次显示两只。本轮通过「移除该宠物」清理并提供去重防御，未改快捷键语义。
+
+- 本轮验证：`npm run typecheck` 退出码 0；`npm test` 退出码 0（17 文件 / 131 用例通过）。

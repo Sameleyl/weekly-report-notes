@@ -51,7 +51,8 @@ function defaultView(instance: PetInstanceState): PetInstanceViewDTO {
     animationKey: 'idle',
     bubble: null,
     checklist: null,
-    canAddPet: true
+    canAddPet: true,
+    canRemovePet: false
   }
 }
 
@@ -93,11 +94,22 @@ export class PetWindowManager {
     this.state = this.deps.store.load()
     const instances = this.state.instances.slice(0, PET_MAX_INSTANCES)
     if (instances.length === 0) instances.push(this.state.instances[0])
+    const { areas, primary } = this.displays()
+    let positionChanged = false
     for (const instance of instances) {
+      // 防御：同一 id 只保留一个实例，避免重复窗口
+      if (this.instances.has(instance.id)) continue
+      // 迁移/历史坐标可能来自旧浮标尺寸，按当前 size 回退到可见区，避免窗口落在屏幕外
+      const visible = resolveVisiblePosition(instance.position, areas, primary, instance.size)
+      if (visible.x !== instance.position.x || visible.y !== instance.position.y) {
+        instance.position = { ...visible }
+        positionChanged = true
+      }
       this.instances.set(instance.id, clone(instance))
       this.views.set(instance.id, defaultView(instance))
       this.spawnController(instance)
     }
+    if (positionChanged) this.persistNow()
     try {
       screen.on('display-removed', this.handleDisplayChanged)
       screen.on('display-metrics-changed', this.handleDisplayChanged)
@@ -187,7 +199,8 @@ export class PetWindowManager {
       visible: instance.visible,
       size: instance.size,
       position: { ...instance.position },
-      canAddPet: this.instances.size < PET_MAX_INSTANCES
+      canAddPet: this.instances.size < PET_MAX_INSTANCES,
+      canRemovePet: this.instances.size > 1
     }
     this.views.set(instance.id, view)
     return view
@@ -222,7 +235,8 @@ export class PetWindowManager {
       visible: instance.visible,
       size: instance.size,
       position: { ...instance.position },
-      canAddPet: this.instances.size < PET_MAX_INSTANCES
+      canAddPet: this.instances.size < PET_MAX_INSTANCES,
+      canRemovePet: this.instances.size > 1
     }
     this.views.set(instanceId, merged)
     const payload: PetStateChangedPayload = { instanceId, state: clone(merged) }
@@ -262,6 +276,23 @@ export class PetWindowManager {
     this.notifyVisibility()
     this.broadcastInstance(instance)
     return { accepted: true, instanceId: id }
+  }
+
+  /** 移除并销毁一个宠物实例（至少保留 1 只）；成功返回 true。 */
+  removeInstance(instanceId: string): boolean {
+    const instance = this.instances.get(instanceId)
+    if (!instance) return false
+    if (this.instances.size <= 1) return false
+    this.stopFling(instanceId)
+    const controller = this.controllers.get(instanceId)
+    this.controllers.delete(instanceId)
+    controller?.destroy()
+    this.instances.delete(instanceId)
+    this.views.delete(instanceId)
+    this.persistNow()
+    this.notifyVisibility()
+    for (const remaining of this.instances.values()) this.broadcastInstance(remaining)
+    return true
   }
 
   hide(instanceId: string): boolean {

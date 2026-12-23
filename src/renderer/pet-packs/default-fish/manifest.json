@@ -6,22 +6,721 @@
   "defaultState": "idle",
   "size": 462,
   "aspectRatio": 0.5625,
-  "hitRegion": { "x": 144, "y": 137, "width": 173, "height": 206 },
+  "hitRegion": {
+    "x": 144,
+    "y": 137,
+    "width": 173,
+    "height": 206
+  },
   "states": {
     "idle": {
-      "animations": [{ "id": "idle", "src": "assets/idle.webm", "loop": true }]
+      "animations": [
+        {
+          "id": "idle",
+          "src": "assets/idle.webm",
+          "loop": true
+        }
+      ]
     },
     "focus": {
-      "animations": [{ "id": "focus", "src": "assets/focus.webm", "loop": true }]
+      "animations": [
+        {
+          "id": "focus",
+          "src": "assets/focus.webm",
+          "loop": true
+        }
+      ]
     },
     "celebrate": {
-      "animations": [{ "id": "celebrate", "src": "assets/celebrate.webm", "loop": false, "next": "idle" }]
+      "animations": [
+        {
+          "id": "celebrate",
+          "src": "assets/celebrate.webm",
+          "loop": false,
+          "next": "idle"
+        }
+      ]
     },
     "alert": {
-      "animations": [{ "id": "alert", "src": "assets/alert.webm", "loop": false, "next": "idle" }]
+      "animations": [
+        {
+          "id": "alert",
+          "src": "assets/alert.webm",
+          "loop": false,
+          "next": "idle"
+        }
+      ]
     },
     "sleep": {
-      "animations": [{ "id": "sleep", "src": "assets/sleep.webm", "loop": true }]
+      "animations": [
+        {
+          "id": "sleep",
+          "src": "assets/sleep.webm",
+          "loop": true
+        }
+      ]
     }
-  }
+  },
+  "actionGroups": [
+    {
+      "group": "待机",
+      "animations": [
+        {
+          "id": "待机呼吸休闲",
+          "src": "assets/idle.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "转向",
+      "animations": [
+        {
+          "id": "东张西望",
+          "src": "assets/anim-001.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "拖拽",
+      "animations": [
+        {
+          "id": "被鼠标拖拽悬空反馈",
+          "src": "assets/anim-002.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "点击回应",
+      "animations": [
+        {
+          "id": "点击回应-开心跃动",
+          "src": "assets/anim-003.webm",
+          "loop": false
+        },
+        {
+          "id": "点击回应-害羞惊讶",
+          "src": "assets/anim-004.webm",
+          "loop": false
+        },
+        {
+          "id": "点击回应-傲娇生气",
+          "src": "assets/anim-005.webm",
+          "loop": false
+        },
+        {
+          "id": "点击回应-挠痒咯咯笑",
+          "src": "assets/anim-006.webm",
+          "loop": false
+        },
+        {
+          "id": "点击回应-元气挥手",
+          "src": "assets/anim-007.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "移动",
+      "animations": [
+        {
+          "id": "螃蟹走路",
+          "src": "assets/anim-008.webm",
+          "loop": false
+        },
+        {
+          "id": "原地漂浮踏步",
+          "src": "assets/anim-009.webm",
+          "loop": false
+        },
+        {
+          "id": "原地左转奔跑",
+          "src": "assets/anim-010.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "小动作",
+      "animations": [
+        {
+          "id": "悠闲哼歌",
+          "src": "assets/action-hum.webm",
+          "loop": false
+        },
+        {
+          "id": "超大伸懒腰",
+          "src": "assets/anim-011.webm",
+          "loop": false
+        },
+        {
+          "id": "原地敲击桌面互动",
+          "src": "assets/anim-012.webm",
+          "loop": false
+        },
+        {
+          "id": "原地重力下蹲压缩",
+          "src": "assets/anim-013.webm",
+          "loop": false
+        },
+        {
+          "id": "哈欠连天",
+          "src": "assets/anim-014.webm",
+          "loop": false
+        },
+        {
+          "id": "原地小憩沉眠",
+          "src": "assets/anim-015.webm",
+          "loop": false
+        },
+        {
+          "id": "女仆屈膝礼仪",
+          "src": "assets/anim-016.webm",
+          "loop": false
+        },
+        {
+          "id": "被吓一跳",
+          "src": "assets/anim-017.webm",
+          "loop": false
+        },
+        {
+          "id": "小幅度原地360度旋转展示",
+          "src": "assets/anim-018.webm",
+          "loop": false
+        },
+        {
+          "id": "偷吃零食被抓住",
+          "src": "assets/anim-019.webm",
+          "loop": false
+        },
+        {
+          "id": "用鲸鱼尾巴拍打地面",
+          "src": "assets/anim-020.webm",
+          "loop": false
+        },
+        {
+          "id": "打瞌睡被惊醒",
+          "src": "assets/alert.webm",
+          "loop": false
+        },
+        {
+          "id": "照镜子",
+          "src": "assets/anim-021.webm",
+          "loop": false
+        },
+        {
+          "id": "整体换装试色",
+          "src": "assets/anim-022.webm",
+          "loop": false
+        },
+        {
+          "id": "轻快记录",
+          "src": "assets/anim-023.webm",
+          "loop": false
+        },
+        {
+          "id": "写代码",
+          "src": "assets/action-code.webm",
+          "loop": false
+        },
+        {
+          "id": "摇扇纳凉",
+          "src": "assets/action-fan.webm",
+          "loop": false
+        },
+        {
+          "id": "晨间刷牙",
+          "src": "assets/anim-024.webm",
+          "loop": false
+        }
+      ],
+      "random": true
+    },
+    {
+      "group": "玩耍",
+      "animations": [
+        {
+          "id": "原地专心玩魔方",
+          "src": "assets/anim-025.webm",
+          "loop": false
+        },
+        {
+          "id": "原地蹲下玩玩具汽车",
+          "src": "assets/anim-026.webm",
+          "loop": false
+        },
+        {
+          "id": "鲸鱼吐泡泡特效",
+          "src": "assets/anim-027.webm",
+          "loop": false
+        },
+        {
+          "id": "原地跳跃抓碎头顶物品",
+          "src": "assets/anim-028.webm",
+          "loop": false
+        },
+        {
+          "id": "玩游戏气急败坏",
+          "src": "assets/anim-029.webm",
+          "loop": false
+        },
+        {
+          "id": "玩水枪",
+          "src": "assets/anim-030.webm",
+          "loop": false
+        },
+        {
+          "id": "小提琴演奏",
+          "src": "assets/anim-031.webm",
+          "loop": false
+        },
+        {
+          "id": "蓝鲸现世",
+          "src": "assets/anim-032.webm",
+          "loop": false
+        },
+        {
+          "id": "优雅女仆舞",
+          "src": "assets/anim-033.webm",
+          "loop": false
+        },
+        {
+          "id": "轻快摇摆舞",
+          "src": "assets/anim-034.webm",
+          "loop": false
+        },
+        {
+          "id": "可爱宅舞",
+          "src": "assets/anim-035.webm",
+          "loop": false
+        },
+        {
+          "id": "吹气球",
+          "src": "assets/anim-036.webm",
+          "loop": false
+        },
+        {
+          "id": "动物环绕",
+          "src": "assets/anim-037.webm",
+          "loop": false
+        },
+        {
+          "id": "放风筝",
+          "src": "assets/action-kite.webm",
+          "loop": false
+        },
+        {
+          "id": "拆礼物",
+          "src": "assets/anim-038.webm",
+          "loop": false
+        },
+        {
+          "id": "变鸽子",
+          "src": "assets/anim-039.webm",
+          "loop": false
+        },
+        {
+          "id": "扑克魔术",
+          "src": "assets/anim-040.webm",
+          "loop": false
+        },
+        {
+          "id": "抽陀螺",
+          "src": "assets/anim-041.webm",
+          "loop": false
+        },
+        {
+          "id": "吹笛子",
+          "src": "assets/anim-042.webm",
+          "loop": false
+        },
+        {
+          "id": "蝴蝶蜜蜂环绕头顶开花",
+          "src": "assets/anim-043.webm",
+          "loop": false
+        },
+        {
+          "id": "撸猫",
+          "src": "assets/action-cat.webm",
+          "loop": false
+        },
+        {
+          "id": "凭空生花",
+          "src": "assets/anim-044.webm",
+          "loop": false
+        },
+        {
+          "id": "骑木马",
+          "src": "assets/anim-045.webm",
+          "loop": false
+        },
+        {
+          "id": "三球抛接",
+          "src": "assets/anim-046.webm",
+          "loop": false
+        },
+        {
+          "id": "踢毽子",
+          "src": "assets/anim-047.webm",
+          "loop": false
+        },
+        {
+          "id": "下五子棋",
+          "src": "assets/anim-048.webm",
+          "loop": false
+        },
+        {
+          "id": "荡秋千",
+          "src": "assets/anim-049.webm",
+          "loop": false
+        }
+      ],
+      "random": true
+    },
+    {
+      "group": "吃什么",
+      "animations": [
+        {
+          "id": "吃白饭",
+          "src": "assets/action-rice.webm",
+          "loop": false
+        },
+        {
+          "id": "大口吃零食",
+          "src": "assets/anim-050.webm",
+          "loop": false
+        },
+        {
+          "id": "吃Token",
+          "src": "assets/anim-051.webm",
+          "loop": false
+        },
+        {
+          "id": "吃早餐",
+          "src": "assets/anim-052.webm",
+          "loop": false
+        },
+        {
+          "id": "吃午餐",
+          "src": "assets/anim-053.webm",
+          "loop": false
+        },
+        {
+          "id": "吃晚餐",
+          "src": "assets/anim-054.webm",
+          "loop": false
+        },
+        {
+          "id": "吃冰淇淋融化",
+          "src": "assets/anim-055.webm",
+          "loop": false
+        },
+        {
+          "id": "吃大闸蟹",
+          "src": "assets/anim-056.webm",
+          "loop": false
+        },
+        {
+          "id": "吃糖葫芦",
+          "src": "assets/anim-057.webm",
+          "loop": false
+        },
+        {
+          "id": "吃长寿面",
+          "src": "assets/anim-058.webm",
+          "loop": false
+        },
+        {
+          "id": "吃西瓜",
+          "src": "assets/action-watermelon.webm",
+          "loop": false
+        },
+        {
+          "id": "涮火锅",
+          "src": "assets/anim-059.webm",
+          "loop": false
+        }
+      ],
+      "random": true
+    },
+    {
+      "group": "时节",
+      "animations": [
+        {
+          "id": "被落叶淹没",
+          "src": "assets/anim-060.webm",
+          "loop": false
+        },
+        {
+          "id": "中秋赏月吃月饼",
+          "src": "assets/anim-061.webm",
+          "loop": false
+        },
+        {
+          "id": "堆雪人",
+          "src": "assets/anim-062.webm",
+          "loop": false
+        },
+        {
+          "id": "放烟花",
+          "src": "assets/anim-063.webm",
+          "loop": false
+        },
+        {
+          "id": "吃粽子",
+          "src": "assets/anim-064.webm",
+          "loop": false
+        },
+        {
+          "id": "吃年糕",
+          "src": "assets/anim-065.webm",
+          "loop": false
+        },
+        {
+          "id": "吃青团",
+          "src": "assets/anim-066.webm",
+          "loop": false
+        },
+        {
+          "id": "吃腊八粥",
+          "src": "assets/anim-067.webm",
+          "loop": false
+        },
+        {
+          "id": "吃重阳糕",
+          "src": "assets/anim-068.webm",
+          "loop": false
+        },
+        {
+          "id": "收红包",
+          "src": "assets/anim-069.webm",
+          "loop": false
+        },
+        {
+          "id": "写福字",
+          "src": "assets/anim-070.webm",
+          "loop": false
+        },
+        {
+          "id": "穿针乞巧",
+          "src": "assets/anim-071.webm",
+          "loop": false
+        },
+        {
+          "id": "舞狮头",
+          "src": "assets/anim-072.webm",
+          "loop": false
+        },
+        {
+          "id": "讨糖南瓜灯",
+          "src": "assets/anim-073.webm",
+          "loop": false
+        },
+        {
+          "id": "插茱萸赏菊",
+          "src": "assets/anim-074.webm",
+          "loop": false
+        },
+        {
+          "id": "放河灯",
+          "src": "assets/anim-075.webm",
+          "loop": false
+        },
+        {
+          "id": "萌化小幽灵",
+          "src": "assets/anim-076.webm",
+          "loop": false
+        },
+        {
+          "id": "装点圣诞树",
+          "src": "assets/anim-077.webm",
+          "loop": false
+        },
+        {
+          "id": "放孔明灯",
+          "src": "assets/anim-078.webm",
+          "loop": false
+        },
+        {
+          "id": "吃汤圆",
+          "src": "assets/anim-079.webm",
+          "loop": false
+        },
+        {
+          "id": "吃饺子",
+          "src": "assets/anim-080.webm",
+          "loop": false
+        }
+      ],
+      "random": true
+    },
+    {
+      "group": "文字",
+      "animations": [
+        {
+          "id": "是啊，吃什么",
+          "src": "assets/anim-081.webm",
+          "loop": false
+        },
+        {
+          "id": "深度思考碎碎念",
+          "src": "assets/anim-082.webm",
+          "loop": false
+        }
+      ],
+      "random": true
+    },
+    {
+      "group": "余额档位",
+      "animations": [
+        {
+          "id": "余额-钱袋满溢",
+          "src": "assets/anim-083.webm",
+          "loop": false
+        },
+        {
+          "id": "余额-金袋叮当",
+          "src": "assets/anim-084.webm",
+          "loop": false
+        },
+        {
+          "id": "余额-钱袋如常",
+          "src": "assets/anim-085.webm",
+          "loop": false
+        },
+        {
+          "id": "余额-数金皱眉",
+          "src": "assets/anim-086.webm",
+          "loop": false
+        },
+        {
+          "id": "余额-袋空如洗",
+          "src": "assets/anim-087.webm",
+          "loop": false
+        },
+        {
+          "id": "余额-分文不剩",
+          "src": "assets/anim-088.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "碎碎念",
+      "animations": [
+        {
+          "id": "碎碎念-擦桌碎碎念",
+          "src": "assets/anim-089.webm",
+          "loop": false
+        },
+        {
+          "id": "碎碎念-发呆碎碎念",
+          "src": "assets/anim-090.webm",
+          "loop": false
+        },
+        {
+          "id": "碎碎念-对屏碎碎念",
+          "src": "assets/anim-091.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "工作状态",
+      "animations": [
+        {
+          "id": "工作状态-思考冒泡",
+          "src": "assets/anim-092.webm",
+          "loop": false
+        },
+        {
+          "id": "工作状态-忙碌点按",
+          "src": "assets/focus.webm",
+          "loop": false
+        },
+        {
+          "id": "工作状态-清点归档",
+          "src": "assets/anim-093.webm",
+          "loop": false
+        },
+        {
+          "id": "工作状态-原地踱步张望",
+          "src": "assets/anim-094.webm",
+          "loop": false
+        },
+        {
+          "id": "工作状态-雀跃庆祝",
+          "src": "assets/celebrate.webm",
+          "loop": false
+        },
+        {
+          "id": "工作状态-垂头叹气冒汗",
+          "src": "assets/anim-095.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "撞击",
+      "animations": [
+        {
+          "id": "碰撞回应-眩晕扶额",
+          "src": "assets/anim-096.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "睡觉",
+      "animations": [
+        {
+          "id": "睡觉-开始",
+          "src": "assets/anim-097.webm",
+          "loop": false
+        },
+        {
+          "id": "睡觉-循环",
+          "src": "assets/sleep.webm",
+          "loop": false
+        },
+        {
+          "id": "睡觉-起来",
+          "src": "assets/anim-098.webm",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "group": "吃白饭",
+      "animations": [
+        {
+          "id": "开心小跑",
+          "src": "assets/anim-099.webm",
+          "loop": false
+        },
+        {
+          "id": "侧身急躁跑",
+          "src": "assets/anim-100.webm",
+          "loop": false
+        },
+        {
+          "id": "期待开饭",
+          "src": "assets/anim-101.webm",
+          "loop": false
+        },
+        {
+          "id": "吃饭·碗饭",
+          "src": "assets/anim-102.webm",
+          "loop": false
+        },
+        {
+          "id": "吃饭团",
+          "src": "assets/anim-103.webm",
+          "loop": false
+        }
+      ]
+    }
+  ]
 }

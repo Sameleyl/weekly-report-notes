@@ -18,7 +18,9 @@
         autoplay
         muted
         playsinline
+        preload="auto"
         @error="onAssetError"
+        @loadeddata="onVideoReady"
         @ended="onVideoEnded"
       ></video>
       <img
@@ -42,28 +44,42 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { PET_DRAG_THRESHOLD } from '../../shared/pet'
 import type { PetInstanceViewDTO, PetPackAnimation } from '../../shared/types'
 import { api } from '../api/desktop'
-import { loadPack, type LoadedPetPack } from './petPackLoader'
+import type { LoadedPetPack } from './petPackLoader'
 
-const props = defineProps<{ view: PetInstanceViewDTO | null; instanceId: string }>()
-const emit = defineEmits<{ (event: 'menu', position: { x: number; y: number }): void }>()
+const props = defineProps<{
+  view: PetInstanceViewDTO | null
+  instanceId: string
+  pack: LoadedPetPack | null
+  /** 待办气泡/右键菜单等浮层打开时保持窗口可点击，避免 pointermove 重新开启鼠标穿透。 */
+  interactive: boolean
+  actionRequest: { animationId: string; seq: number } | null
+}>()
+const emit = defineEmits<{
+  (event: 'menu', position: { x: number; y: number }): void
+  (event: 'tap'): void
+  (event: 'background'): void
+  (event: 'action-start'): void
+  (event: 'action-end'): void
+}>()
 
-const pack = ref<LoadedPetPack | null>(null)
 const assetFailed = ref(false)
 const alphaMaskData = ref<ImageData | null>(null)
 const alphaMaskSize = ref<{ width: number; height: number } | null>(null)
 const overrideAnimation = ref<PetPackAnimation | null>(null)
+/** 当前 override 是否由用户/定时点播的一次性动作触发（true 时互斥新动作、占用期间不响应）。 */
+const overrideIsAction = ref(false)
 const videoRef = ref<HTMLVideoElement | null>(null)
 let lastHit: boolean | null = null
 let pressing = false
 let moved = false
 let pressStart: { screenX: number; screenY: number } | null = null
 
-const size = computed(() => props.view?.size ?? pack.value?.manifest.size ?? 462)
-const aspectRatio = computed(() => pack.value?.manifest.aspectRatio ?? 1)
+const size = computed(() => props.view?.size ?? props.pack?.manifest.size ?? 462)
+const aspectRatio = computed(() => props.pack?.manifest.aspectRatio ?? 1)
 const spriteHeight = computed(() => Math.round(size.value * aspectRatio.value))
 const spriteTop = computed(() => Math.round((size.value - spriteHeight.value) / 2))
 const spriteStyle = computed(() => ({
@@ -72,18 +88,18 @@ const spriteStyle = computed(() => ({
   top: `${spriteTop.value}px`
 }))
 const semanticState = computed(() => props.view?.semanticState ?? 'idle')
-const packName = computed(() => pack.value?.manifest.name ?? '桌面宠物')
+const packName = computed(() => props.pack?.manifest.name ?? '桌面宠物')
 
 const animation = computed<PetPackAnimation | null>(() => {
-  if (!pack.value) return null
+  if (!props.pack) return null
   if (overrideAnimation.value) return overrideAnimation.value
   const key = props.view?.animationKey ?? semanticState.value
-  return pack.value.resolveAnimation(key)
+  return props.pack.resolveAnimation(key)
 })
 
 const assetUrl = computed(() => {
-  if (!pack.value || !animation.value) return ''
-  return pack.value.resolveAssetUrl(animation.value)
+  if (!props.pack || !animation.value) return ''
+  return props.pack.resolveAssetUrl(animation.value)
 })
 
 const isVideo = computed(() => /\.(webm|mp4|mov)(\?|$)/i.test(animation.value?.src ?? ''))
@@ -93,12 +109,16 @@ function findAnimationById(packValue: LoadedPetPack, id: string): PetPackAnimati
     const found = state.animations.find((item) => item.id === id)
     if (found) return found
   }
+  for (const group of packValue.manifest.actionGroups ?? []) {
+    const found = group.animations.find((item) => item.id === id)
+    if (found) return found
+  }
   return null
 }
 
-async function loadAlphaMask(packValue: LoadedPetPack): Promise<void> {
-  const region = packValue.manifest.hitRegion
-  if (!('alphaMask' in region) || !region.alphaMask) {
+async function loadAlphaMask(packValue: LoadedPetPack | null): Promise<void> {
+  const region = packValue?.manifest.hitRegion
+  if (!region || !('alphaMask' in region) || !region.alphaMask) {
     alphaMaskData.value = null
     alphaMaskSize.value = null
     return
@@ -122,31 +142,68 @@ async function loadAlphaMask(packValue: LoadedPetPack): Promise<void> {
   }
 }
 
-async function refreshPack(packId: string): Promise<void> {
-  const loaded = await loadPack(packId)
-  pack.value = loaded
-  assetFailed.value = false
-  overrideAnimation.value = null
-  if (loaded) await loadAlphaMask(loaded)
-}
-
 watch(
-  () => props.view?.packId,
-  (packId) => {
-    if (packId) void refreshPack(packId)
+  () => props.pack?.manifest.id,
+  async () => {
+    assetFailed.value = false
+    if (overrideIsAction.value) {
+      overrideIsAction.value = false
+      emit('action-end')
+    }
+    overrideAnimation.value = null
+    await loadAlphaMask(props.pack)
   },
   { immediate: true }
 )
 
+/** 业务语义态切换时清掉“语义衔接”的临时 override（不影响正在播放的点播动作）。 */
 watch(
   () => props.view?.animationKey,
   () => {
-    overrideAnimation.value = null
+    if (!overrideIsAction.value) overrideAnimation.value = null
   }
 )
 
+watch(
+  () => props.actionRequest,
+  async (request) => {
+    if (!request || !props.pack) return
+    // 动作播放中忽略新动作指令：不覆盖、不排队
+    if (overrideIsAction.value) return
+    const found = findAnimationById(props.pack, request.animationId)
+    if (!found) return
+    overrideAnimation.value = { ...found, loop: false, next: undefined }
+    overrideIsAction.value = true
+    emit('action-start')
+    await nextTick()
+    const video = videoRef.value
+    if (video) {
+      video.currentTime = 0
+      void video.play().catch(() => undefined)
+    } else {
+      // 无视频元素（素材异常）时立即结束，避免动作锁死
+      overrideAnimation.value = null
+      overrideIsAction.value = false
+      emit('action-end')
+    }
+  }
+)
+
+watch(
+  () => props.interactive,
+  (active) => {
+    if (active) {
+      lastHit = true
+      void api.setPetIgnoreMouse(props.instanceId, false).catch(() => undefined)
+    } else {
+      lastHit = null
+    }
+  },
+  { immediate: true }
+)
+
 function isPointHit(clientX: number, clientY: number): boolean {
-  const current = pack.value
+  const current = props.pack
   if (!current) return true
   const region = current.manifest.hitRegion
   if ('alphaMask' in region) {
@@ -191,15 +248,19 @@ function onWindowPointerMove(event: PointerEvent): void {
     }
     return
   }
+  if (props.interactive) return
   updateIgnoreMouse(isPointHit(event.clientX, event.clientY))
 }
 
 function onWindowPointerLeave(): void {
-  if (!pressing) updateIgnoreMouse(false)
+  if (!pressing && !props.interactive) updateIgnoreMouse(false)
 }
 
 function onPointerDown(event: PointerEvent): void {
-  if (!isPointHit(event.clientX, event.clientY)) return
+  if (!isPointHit(event.clientX, event.clientY)) {
+    emit('background')
+    return
+  }
   if (event.button === 2) {
     emit('menu', { x: event.clientX, y: event.clientY })
     return
@@ -233,25 +294,49 @@ function onPointerUp(event: PointerEvent): void {
     })
     .catch(() => undefined)
   if (!wasMoved) {
-    void api.petIntent({ instanceId: props.instanceId, type: 'left-click' }).catch(() => undefined)
+    emit('tap')
   }
 }
 
 function onAssetError(): void {
   assetFailed.value = true
+  if (overrideIsAction.value) {
+    overrideAnimation.value = null
+    overrideIsAction.value = false
+    emit('action-end')
+  }
 }
 
-/** 动画结束：优先按 manifest.next 衔接，否则循环重播当前动画。 */
+/** 部分环境下 autoplay 需要显式播放一次。 */
+function onVideoReady(): void {
+  const video = videoRef.value
+  if (video && video.paused) void video.play().catch(() => undefined)
+}
+
+/** 动画结束：点播动作结束即回到业务语义动画；语义动画按 manifest.next 衔接或重播。 */
 function onVideoEnded(): void {
   const current = animation.value
-  const currentPack = pack.value
+  const currentPack = props.pack
   if (!current || !currentPack) return
+  const wasAction = overrideIsAction.value
   if (current.next) {
     const next = findAnimationById(currentPack, current.next)
     if (next) {
       overrideAnimation.value = next
+      if (wasAction) {
+        overrideIsAction.value = false
+        emit('action-end')
+      }
       return
     }
+  }
+  if (overrideAnimation.value) {
+    overrideAnimation.value = null
+    if (wasAction) {
+      overrideIsAction.value = false
+      emit('action-end')
+    }
+    return
   }
   if (!current.loop) {
     const video = videoRef.value

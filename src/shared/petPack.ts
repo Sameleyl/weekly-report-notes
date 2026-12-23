@@ -21,6 +21,19 @@ export function isValidHitRegion(value: unknown): boolean {
   )
 }
 
+function isValidAnimations(value: unknown): boolean {
+  if (!Array.isArray(value)) return false
+  for (const animation of value) {
+    if (!animation || typeof animation !== 'object') return false
+    const anim = animation as Record<string, unknown>
+    if (typeof anim.id !== 'string' || !anim.id.trim()) return false
+    if (typeof anim.src !== 'string' || !anim.src.trim()) return false
+    if (anim.next !== undefined && typeof anim.next !== 'string') return false
+    if (anim.loop !== undefined && typeof anim.loop !== 'boolean') return false
+  }
+  return true
+}
+
 /** 校验宠物包 manifest 必填字段（contracts §3.2）；不合法返回 null。 */
 export function validatePetPackManifest(raw: unknown): PetPackManifest | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
@@ -40,14 +53,16 @@ export function validatePetPackManifest(raw: unknown): PetPackManifest | null {
   for (const key of stateKeys) {
     if (!VALID_STATE_KEYS.has(key)) return null
     const entry = states[key] as Record<string, unknown> | undefined
-    if (!entry || !Array.isArray(entry.animations)) return null
-    for (const animation of entry.animations) {
-      if (!animation || typeof animation !== 'object') return null
-      const anim = animation as Record<string, unknown>
-      if (typeof anim.id !== 'string' || !anim.id.trim()) return null
-      if (typeof anim.src !== 'string' || !anim.src.trim()) return null
-      if (anim.next !== undefined && typeof anim.next !== 'string') return null
-      if (anim.loop !== undefined && typeof anim.loop !== 'boolean') return null
+    if (!entry || !isValidAnimations(entry.animations)) return null
+  }
+  if (obj.actionGroups !== undefined) {
+    if (!Array.isArray(obj.actionGroups)) return null
+    for (const group of obj.actionGroups) {
+      if (!group || typeof group !== 'object' || Array.isArray(group)) return null
+      const rec = group as Record<string, unknown>
+      if (typeof rec.group !== 'string' || !rec.group.trim()) return null
+      if (rec.random !== undefined && typeof rec.random !== 'boolean') return null
+      if (!isValidAnimations(rec.animations)) return null
     }
   }
   return raw as PetPackManifest

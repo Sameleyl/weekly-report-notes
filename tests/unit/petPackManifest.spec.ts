@@ -55,6 +55,28 @@ describe('validatePetPackManifest', () => {
     expect(validatePetPackManifest({ ...MANIFEST, aspectRatio: 0.5625 })).not.toBeNull()
     expect(validatePetPackManifest({ ...MANIFEST, aspectRatio: 0 })).toBeNull()
   })
+
+  it('可选 actionGroups 结构校验', () => {
+    const withActions = {
+      ...MANIFEST,
+      actionGroups: [{ group: '小动作', animations: [{ id: '写代码', src: 'assets/action-code.webm' }] }]
+    }
+    expect(validatePetPackManifest(withActions)).not.toBeNull()
+    expect(
+      validatePetPackManifest({
+        ...MANIFEST,
+        actionGroups: [{ group: '小动作', random: true, animations: [{ id: '写代码', src: 'a.webm' }] }]
+      })
+    ).not.toBeNull()
+    expect(
+      validatePetPackManifest({
+        ...MANIFEST,
+        actionGroups: [{ group: '小动作', random: 'yes', animations: [{ id: '写代码', src: 'a.webm' }] }]
+      })
+    ).toBeNull()
+    expect(validatePetPackManifest({ ...MANIFEST, actionGroups: 'bad' })).toBeNull()
+    expect(validatePetPackManifest({ ...MANIFEST, actionGroups: [{ group: '', animations: [] }] })).toBeNull()
+  })
 })
 
 describe('PetPackCatalog', () => {

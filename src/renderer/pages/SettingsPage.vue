@@ -103,14 +103,14 @@
 
       <section class="settings-group">
         <div class="settings-group-title">
-          <h2>桌面组件</h2>
+          <h2>桌面宠物快捷键</h2>
           <p>用一组快捷键随时显示或隐藏桌面宠物。</p>
         </div>
         <div>
           <div class="setting-row">
             <div class="setting-copy">
               <strong>显示/隐藏桌面宠物快捷键</strong>
-              <span>按下即切换桌面宠物显示/隐藏；桌面卡片仍可从主窗口或托盘打开</span>
+              <span>按下即切换桌面宠物显示/隐藏</span>
             </div>
             <div class="shortcut-controls">
               <code class="path-value">{{ shortcutLabel }}</code>

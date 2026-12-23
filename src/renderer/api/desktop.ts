@@ -17,8 +17,7 @@ import type {
   TodoDeleteInput,
   TodoListInput,
   TodoSetStatusInput,
-  TodoUpdateInput,
-  WidgetStatePatch
+  TodoUpdateInput
 } from '../../shared/types'
 import { toast } from './toast'
 
@@ -58,7 +57,8 @@ export const api = {
   generateSummary: (input: SummaryWeekInput) => invoke('summary:generateManual', input),
   updateSummaryNote: (input: SummaryNoteInput) => invoke('summary:updateNote', input),
   listSummaries: () => invoke('summary:list', undefined),
-  copySummary: (weekStart: string) => invoke('summary:copy', { weekStart }),
+  copySummary: (weekStart: string, date?: string) =>
+    invoke('summary:copy', { weekStart, ...(date ? { date } : {}) }),
 
   getSettings: () => invoke('settings:get', undefined),
   setAutoLaunch: (enabled: boolean) => invoke('settings:setAutoLaunch', { enabled }),
@@ -80,10 +80,6 @@ export const api = {
     invoke('reminder:saveRule', input),
   deleteReminderRule: (id: string): Promise<{ id: string; deleted: true }> =>
     invoke('reminder:deleteRule', { id }),
-
-  getWidgetState: () => invoke('widget:getState', undefined),
-  setWidgetState: (patch: WidgetStatePatch) => invoke('widget:setState', patch),
-  openMainWindow: () => invoke('widget:openMain', undefined),
 
   getPetSnapshot: (instanceId: string): Promise<PetInstanceViewDTO> => invoke('pet:getSnapshot', { instanceId }),
   setPetIgnoreMouse: (instanceId: string, ignore: boolean) =>

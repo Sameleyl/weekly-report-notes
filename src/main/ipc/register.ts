@@ -9,9 +9,7 @@ import { registerReminderChannels } from './channels/reminder'
 import { registerSettingsChannels, type SettingsChannelDeps } from './channels/settings'
 import { registerSummaryChannels } from './channels/summary'
 import { registerTodoChannels } from './channels/todo'
-import { registerWidgetChannels } from './channels/widget'
 import { registerWindowChannels } from './channels/window'
-import type { WidgetWindowController } from '../windows/widgetWindow'
 import type { PetWindowManager } from '../pet/PetWindowManager'
 import type { PetDirector } from '../pet/director/PetDirector'
 
@@ -21,7 +19,6 @@ export interface IpcDependencies extends SettingsChannelDeps {
   summaryCopy: SummaryCopyService
   holidays: HolidayService
   reminderRules: ReminderRuleService
-  widget: WidgetWindowController
   pet: { manager: PetWindowManager; director: PetDirector }
 }
 
@@ -33,9 +30,5 @@ export function registerIpc(deps: IpcDependencies): void {
   registerHolidayChannels(deps.holidays)
   registerWindowChannels()
   registerReminderChannels({ rules: deps.reminderRules })
-  registerWidgetChannels({
-    getState: () => deps.widget.getState(),
-    setState: (patch) => deps.widget.applyState(patch)
-  })
   registerPetChannels(deps.pet)
 }

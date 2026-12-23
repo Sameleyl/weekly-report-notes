@@ -12,8 +12,7 @@ import type {
   TodoDeleteInput,
   TodoListInput,
   TodoSetStatusInput,
-  TodoUpdateInput,
-  WidgetStatePatch
+  TodoUpdateInput
 } from '../../shared/types'
 
 const MAX_CONTENT_LENGTH = 500
@@ -109,13 +108,13 @@ export function validateSummaryUpdateNote(payload: unknown): SummaryNoteInput {
   return { weekStart, note: requireString(obj, 'note', MAX_NOTE_LENGTH) }
 }
 
-export function validateSummaryCopy(payload: unknown): { weekStart: string } {
+export function validateSummaryCopy(payload: unknown): { weekStart: string; date?: string } {
   const obj = asObject(payload)
   const weekStart = optionalString(obj, 'weekStart')
   if (!weekStart || !isValidDateString(weekStart)) {
     throw new AppError(ERROR_CODES.VALIDATION_001, 'weekStart 必须为合法日期')
   }
-  return { weekStart }
+  return { weekStart, date: optionalDate(obj, 'date') }
 }
 
 export function validateNoInput(_payload: unknown): undefined {
@@ -147,40 +146,12 @@ export function validateHolidayImport(payload: unknown): HolidayImportInput {
   return { jsonText }
 }
 
-export function validateWidgetState(payload: unknown): WidgetStatePatch {
-  const obj = asObject(payload)
-  const patch: WidgetStatePatch = {}
-  const numericKeys = ['x', 'y', 'width', 'opacity'] as const
-  for (const key of numericKeys) {
-    const value = obj[key]
-    if (value === undefined || value === null) continue
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
-      throw new AppError(ERROR_CODES.VALIDATION_001, `${key} 必须为有限数字`)
-    }
-    patch[key] = value
-  }
-  const visible = obj.visible
-  if (visible !== undefined && visible !== null) {
-    if (typeof visible !== 'boolean') {
-      throw new AppError(ERROR_CODES.VALIDATION_001, 'visible 必须为布尔值')
-    }
-    patch.visible = visible
-  }
-  const pinned = obj.pinned
-  if (pinned !== undefined && pinned !== null) {
-    if (typeof pinned !== 'boolean') {
-      throw new AppError(ERROR_CODES.VALIDATION_001, 'pinned 必须为布尔值')
-    }
-    patch.pinned = pinned
-  }
-  return patch
-}
-
 const PET_INTENT_TYPES: readonly PetIntentType[] = [
   'left-click',
   'toggle-todo',
   'menu-add-pet',
   'menu-hide-pet',
+  'menu-remove-pet',
   'menu-quit',
   'menu-placeholder',
   'dismiss-checklist'

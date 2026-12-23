@@ -44,7 +44,8 @@ class FakeManager {
       animationKey: 'idle',
       bubble: null,
       checklist: null,
-      canAddPet: true
+      canAddPet: true,
+      canRemovePet: false
     }
   }
 
@@ -63,6 +64,13 @@ class FakeManager {
 
   addInstance(): { accepted: boolean; instanceId?: string } {
     return this.addResult
+  }
+
+  removeInstance(instanceId: string): boolean {
+    if (this.ids.length <= 1) return false
+    if (!this.ids.includes(instanceId)) return false
+    this.ids = this.ids.filter((id) => id !== instanceId)
+    return true
   }
 
   lastState(): PetInstanceViewDTO | null {
@@ -155,15 +163,19 @@ describe('PetDirector 提醒锁定与恢复', () => {
 })
 
 describe('PetDirector 反馈与庆祝', () => {
-  it('完成反馈、全部完成庆祝、新增待办打断庆祝', () => {
+  it('完成任一待办即进入庆祝，庆祝结束后回到 focus；新增待办打断庆祝', () => {
     const h = createHarness()
     h.setOpen([todo('a'), todo('b')])
     h.director.init()
 
     h.setOpen([todo('b')])
     h.director.onTodoChanged({ reason: 'status', todoId: 'a' })
-    expect(h.manager.lastState()?.semanticState).toBe('focus')
+    expect(h.manager.lastState()?.semanticState).toBe('celebrate')
     expect(h.manager.lastState()?.bubble?.type).toBe('todo-completed')
+
+    // 庆祝定时结束仍有未完成待办 → 回到 focus
+    vi.advanceTimersByTime(6001)
+    expect(h.manager.lastState()?.semanticState).toBe('focus')
 
     vi.advanceTimersByTime(3001)
     h.setOpen([])
@@ -227,6 +239,19 @@ describe('PetDirector handleIntent', () => {
     expect(h.manager.lastState()?.checklist).toBeNull()
   })
 
+  it('已打开清单时再次 left-click 关闭（toggle）', () => {
+    const h = createHarness()
+    h.setOpen([todo('t1')])
+    h.director.init()
+    expect(h.director.handleIntent({ instanceId: 'pet-1', type: 'left-click' })).toEqual({ accepted: true })
+    expect(h.manager.lastState()?.checklist?.items.map((item) => item.id)).toEqual(['t1'])
+    expect(h.director.handleIntent({ instanceId: 'pet-1', type: 'left-click' })).toEqual({ accepted: true })
+    expect(h.manager.lastState()?.checklist).toBeNull()
+    // 再点一次重新打开
+    expect(h.director.handleIntent({ instanceId: 'pet-1', type: 'left-click' })).toEqual({ accepted: true })
+    expect(h.manager.lastState()?.checklist).not.toBeNull()
+  })
+
   it('toggle-todo 调用业务端口，异常时返回 accepted:false', () => {
     const h = createHarness()
     h.director.init()
@@ -257,6 +282,16 @@ describe('PetDirector handleIntent', () => {
     expect(h.quitCalls()).toBe(1)
   })
 
+  it('menu-remove-pet 仅多实例时生效，且至少保留一只', () => {
+    const h = createHarness()
+    h.director.init()
+    // 仅 1 只时拒绝
+    expect(h.director.handleIntent({ instanceId: 'pet-1', type: 'menu-remove-pet' })).toEqual({ accepted: false })
+    h.manager.ids = ['pet-1', 'pet-2']
+    expect(h.director.handleIntent({ instanceId: 'pet-2', type: 'menu-remove-pet' })).toEqual({ accepted: true })
+    expect(h.manager.ids).toEqual(['pet-1'])
+  })
+
   it('dismiss-checklist 清除清单', () => {
     const h = createHarness()
     h.setOpen([todo('t1')])
@@ -266,6 +301,23 @@ describe('PetDirector handleIntent', () => {
     expect(h.director.handleIntent({ instanceId: 'pet-1', type: 'dismiss-checklist' })).toEqual({
       accepted: true
     })
+    expect(h.manager.lastState()?.checklist).toBeNull()
+  })
+
+  it('待办变化后已打开的清单自动刷新，完成项移除', () => {
+    const h = createHarness()
+    h.setOpen([todo('a'), todo('b')])
+    h.director.init()
+    h.director.handleIntent({ instanceId: 'pet-1', type: 'left-click' })
+    expect(h.manager.lastState()?.checklist?.items.map((item) => item.id)).toEqual(['a', 'b'])
+
+    h.setOpen([todo('b')])
+    h.director.onTodoChanged({ reason: 'status', todoId: 'a' })
+    expect(h.manager.lastState()?.checklist?.items.map((item) => item.id)).toEqual(['b'])
+    expect(h.manager.lastState()?.checklist?.totalOpenCount).toBe(1)
+
+    h.setOpen([])
+    h.director.onTodoChanged({ reason: 'status', todoId: 'b' })
     expect(h.manager.lastState()?.checklist).toBeNull()
   })
 

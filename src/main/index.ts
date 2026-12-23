@@ -33,7 +33,6 @@ import { initLogger, logger } from './utils/logger'
 import { holidayJsonPath } from './utils/resources'
 import { setQuitting } from './windows/lifecycle'
 import { createMainWindow, getMainWindow, showMainWindow } from './windows/mainWindow'
-import { WidgetWindowController } from './windows/widgetWindow'
 
 let db: DB | null = null
 let scheduler: SchedulerService | null = null
@@ -145,12 +144,11 @@ function init(): void {
   const todoService = new TodoService(todoRepo, summaryRepo, broadcast)
   const payloadService = new ReminderPayloadService(todoRepo, holidays)
   const summaryService = new SummaryService(summaryRepo, todoRepo, broadcast)
-  const summaryCopy = new SummaryCopyService(summaryService, (text) => clipboard.writeText(text))
+  const summaryCopy = new SummaryCopyService(summaryService, (text) => clipboard.writeText(text), todoRepo)
 
   ensureDefaultAutoLaunch(settingRepo)
 
   const reminderRuleService = new ReminderRuleService(settingRepo)
-  const widgetWindow = new WidgetWindowController(settingRepo)
 
   // 宠物子系统装配：状态持久化 → 窗口管理 → 导演（端口复用 TodoRepository/TodoService）
   const petStateStore = new PetStateStore(settingRepo)
@@ -201,7 +199,6 @@ function init(): void {
     summaryCopy,
     holidays,
     reminderRules: reminderRuleService,
-    widget: widgetWindow,
     pet: { manager, director },
     getSettings: () => ({
       autoLaunch: getAutoLaunch(),
@@ -261,11 +258,6 @@ function init(): void {
       if (visible) manager.showAll()
       else manager.hideAll()
     },
-    getWidgetVisible: () => widgetWindow.getState().visible,
-    toggleWidget: (visible: boolean) => {
-      if (visible) widgetWindow.show(true)
-      else widgetWindow.hide()
-    },
     getAutoLaunch,
     toggleAutoLaunch: (enabled) => {
       setAutoLaunch(enabled)
@@ -274,8 +266,7 @@ function init(): void {
   })
 
   tray = trayHandle?.tray ?? null
-  // 组件/宠物显隐变化时同步托盘菜单勾选态
-  widgetWindow.onVisibilityChange = (visible) => trayHandle?.refreshWidgetVisibility(visible)
+  // 宠物显隐变化时同步托盘菜单勾选态
   manager.onVisibilityChange = (visible) => trayHandle?.refreshPetVisibility(visible)
 
   scheduler = new SchedulerService({
@@ -296,11 +287,10 @@ function init(): void {
   })
   scheduler.start()
 
-  // 启动顺序：宠物状态 load/迁移 → 创建宠物窗口并推送初始状态 → 恢复桌面卡片
+  // 启动顺序：宠物状态 load/迁移 → 创建宠物窗口并推送初始状态
   manager.init()
   director.init()
   trayHandle?.refreshPetVisibility(manager.isAnyVisible())
-  widgetWindow.restoreOnStartup()
 
   if (opened.recovered) {
     void dialog.showMessageBox({

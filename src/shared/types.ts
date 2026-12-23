@@ -91,19 +91,6 @@ export interface ReminderRuleInput {
   enabled: boolean
 }
 
-/** 桌面待办卡片窗口状态（仅卡片语义，复用既有 Todo 数据）。 */
-export interface WidgetStateDTO {
-  x: number
-  y: number
-  width: number
-  opacity: number
-  visible: boolean
-  pinned: boolean
-}
-
-/** 数值/显隐/置顶补丁。 */
-export type WidgetStatePatch = Partial<WidgetStateDTO>
-
 /** 宠物业务语义状态。 */
 export type PetSemanticState = 'idle' | 'focus' | 'celebrate' | 'alert' | 'sleep'
 
@@ -122,6 +109,7 @@ export type PetIntentType =
   | 'toggle-todo'
   | 'menu-add-pet'
   | 'menu-hide-pet'
+  | 'menu-remove-pet'
   | 'menu-quit'
   | 'menu-placeholder'
   | 'dismiss-checklist'
@@ -177,6 +165,7 @@ export interface PetInstanceViewDTO {
   bubble: PetBubbleView | null
   checklist: PetChecklistView | null
   canAddPet: boolean
+  canRemovePet: boolean
 }
 
 export interface PetStateChangedPayload {
@@ -190,6 +179,14 @@ export interface PetPackAnimation {
   src: string
   loop?: boolean
   next?: string
+}
+
+/** 宠物包动作分组（右键「动作」菜单可点播的动画，不改变业务语义态）。 */
+export interface PetPackActionGroup {
+  group: string
+  animations: PetPackAnimation[]
+  /** 可选：是否参与空闲/无待办时的随机动作抽取。 */
+  random?: boolean
 }
 
 /** 宠物包 manifest 契约。 */
@@ -206,6 +203,8 @@ export interface PetPackManifest {
     | { x: number; y: number; width: number; height: number }
     | { alphaMask: string }
   states: Record<PetPackStateKey, { animations: PetPackAnimation[] }>
+  /** 可选：右键「动作」分组点播动画。 */
+  actionGroups?: PetPackActionGroup[]
 }
 
 export type Envelope<T> = { ok: true; data: T } | { ok: false; error: ErrorPayload }
@@ -262,7 +261,7 @@ export interface IpcContract {
   'summary:generateManual': { input: SummaryWeekInput; output: WeeklySummaryDTO }
   'summary:updateNote': { input: SummaryNoteInput; output: WeeklySummaryDTO }
   'summary:list': { input: undefined; output: SummaryMetaDTO[] }
-  'summary:copy': { input: { weekStart: string }; output: { text: string; copied: true } }
+  'summary:copy': { input: { weekStart: string; date?: string }; output: { text: string; copied: true } }
   'settings:get': { input: undefined; output: SettingsDTO }
   'settings:setAutoLaunch': { input: { enabled: boolean }; output: { enabled: boolean; effective: boolean } }
   'settings:setRemindersEnabled': { input: { enabled: boolean }; output: { enabled: boolean } }
@@ -278,9 +277,6 @@ export interface IpcContract {
   'reminder:listRules': { input: undefined; output: ReminderRuleDTO[] }
   'reminder:saveRule': { input: ReminderRuleInput; output: ReminderRuleDTO }
   'reminder:deleteRule': { input: { id: string }; output: { id: string; deleted: true } }
-  'widget:getState': { input: undefined; output: WidgetStateDTO }
-  'widget:setState': { input: WidgetStatePatch; output: WidgetStateDTO }
-  'widget:openMain': { input: undefined; output: { opened: true } }
   'pet:getSnapshot': { input: { instanceId: string }; output: PetInstanceViewDTO }
   'pet:setIgnoreMouse': { input: { instanceId: string; ignore: boolean }; output: { applied: boolean } }
   'pet:drag': {
@@ -321,9 +317,6 @@ export const IPC_CHANNELS = [
   'reminder:listRules',
   'reminder:saveRule',
   'reminder:deleteRule',
-  'widget:getState',
-  'widget:setState',
-  'widget:openMain',
   'pet:getSnapshot',
   'pet:setIgnoreMouse',
   'pet:drag',

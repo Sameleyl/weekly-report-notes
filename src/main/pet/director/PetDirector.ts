@@ -144,13 +144,11 @@ export class PetDirector {
       earliestOverdue: overdue[0] ?? null
     }
 
-    const allCompleted = feedback?.reason === 'status' && feedback.completed === true && !signals.hasOpen
-    if (allCompleted) {
+    const anyCompleted = feedback?.reason === 'status' && feedback.completed === true
+    if (anyCompleted) {
+      // 每完成一项待办就播放一次庆祝动作，定时结束后回到常规态
       this.stateMachine.acquire('celebrate', PET_PRIORITY.feedback, { force: true })
       this.scheduleCelebrateEnd()
-    } else if (feedback?.reason === 'status' && feedback.completed) {
-      this.clearCelebrateTimer()
-      this.stateMachine.acquire('focus', PET_PRIORITY.todoChange, { force: true })
     } else if (feedback?.reason === 'create') {
       // 新增待办打断庆祝，回到常规 focus/idle
       this.clearCelebrateTimer()
@@ -177,6 +175,13 @@ export class PetDirector {
         this.now(),
         this.stateMachine
       )
+    }
+    // 待办变化后同步刷新已打开的待办气泡（勾选完成后自动移除该项/清空气泡）
+    if (this.checklists.size > 0) {
+      const refreshed = this.buildChecklistFrom(open, today)
+      for (const [id, existing] of this.checklists) {
+        if (existing !== null) this.checklists.set(id, refreshed)
+      }
     }
     this.broadcastAll()
   }
@@ -223,8 +228,10 @@ export class PetDirector {
   }
 
   private buildChecklist(): PetChecklistView | null {
-    const today = this.today()
-    const open = this.deps.signals.listOpen()
+    return this.buildChecklistFrom(this.deps.signals.listOpen(), this.today())
+  }
+
+  private buildChecklistFrom(open: TodoDTO[], today: string): PetChecklistView | null {
     if (open.length === 0) return null
     const sorted = [...open].sort((a, b) => {
       if (a.todoDate !== b.todoDate) return a.todoDate < b.todoDate ? -1 : 1
@@ -250,10 +257,17 @@ export class PetDirector {
     }
     switch (type) {
       case 'left-click': {
+        // 已打开清单时再次左键 = 关闭（toggle）；否则打开，无待办返回 accepted:false 供渲染层播放随机动作
+        if (this.checklists.get(instanceId)) {
+          this.checklists.set(instanceId, null)
+          this.broadcastAll()
+          return { accepted: true }
+        }
         const checklist = this.buildChecklist()
         this.checklists.set(instanceId, checklist)
+        if (!checklist) return { accepted: false }
         this.broadcastAll()
-        return { accepted: checklist !== null }
+        return { accepted: true }
       }
       case 'toggle-todo': {
         const todoId = input.todoId
@@ -268,6 +282,14 @@ export class PetDirector {
       }
       case 'menu-hide-pet':
         return { accepted: this.deps.manager.hide(instanceId) }
+      case 'menu-remove-pet': {
+        const removed = this.deps.manager.removeInstance(instanceId)
+        if (removed) {
+          this.checklists.delete(instanceId)
+          this.broadcastAll()
+        }
+        return { accepted: removed }
+      }
       case 'menu-add-pet':
         return { accepted: this.deps.manager.addInstance().accepted }
       case 'menu-quit':
