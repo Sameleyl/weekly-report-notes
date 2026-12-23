@@ -110,9 +110,16 @@ export type PetIntentType =
   | 'menu-add-pet'
   | 'menu-hide-pet'
   | 'menu-remove-pet'
+  | 'menu-dock-left'
+  | 'menu-dock-right'
+  | 'menu-dock-bottom'
+  | 'menu-undock'
   | 'menu-quit'
   | 'menu-placeholder'
   | 'dismiss-checklist'
+
+/** 宠物贴靠的屏幕边缘。 */
+export type PetDockEdge = 'left' | 'right' | 'bottom'
 
 /** 宠物实例持久化状态。 */
 export interface PetInstanceState {
@@ -123,6 +130,8 @@ export interface PetInstanceState {
   displayId: number | null
   visible: boolean
   suspended?: boolean
+  /** 贴靠的屏幕边缘；缺省/null 表示未贴边。 */
+  dock?: PetDockEdge | null
 }
 
 /** 宠物子系统持久化状态（app_setting['pet_subsystem_state']）。 */
@@ -166,6 +175,7 @@ export interface PetInstanceViewDTO {
   checklist: PetChecklistView | null
   canAddPet: boolean
   canRemovePet: boolean
+  dock: PetDockEdge | null
 }
 
 export interface PetStateChangedPayload {
@@ -189,6 +199,12 @@ export interface PetPackActionGroup {
   random?: boolean
 }
 
+/** 贴边探头：头部圆形范围（窗口坐标，按 manifest.size）与扒边的手（手指朝上、竖向构图的图片）。 */
+export interface PetPackPeek {
+  head: { x: number; y: number; radius: number }
+  hand: string
+}
+
 /** 宠物包 manifest 契约。 */
 export interface PetPackManifest {
   id: string
@@ -202,6 +218,8 @@ export interface PetPackManifest {
   hitRegion:
     | { x: number; y: number; width: number; height: number }
     | { alphaMask: string }
+  /** 可选：贴边时扒着边缘探头的素材；缺省时贴边只把身体藏进去一部分。 */
+  peek?: PetPackPeek
   states: Record<PetPackStateKey, { animations: PetPackAnimation[] }>
   /** 可选：右键「动作」分组点播动画。 */
   actionGroups?: PetPackActionGroup[]
@@ -281,7 +299,7 @@ export interface IpcContract {
   'pet:setIgnoreMouse': { input: { instanceId: string; ignore: boolean }; output: { applied: boolean } }
   'pet:drag': {
     input: { instanceId: string; phase: 'start' | 'move' | 'end'; screenX: number; screenY: number }
-    output: { x: number; y: number }
+    output: { x: number; y: number; offsetX: number; offsetY: number }
   }
   'pet:intent': { input: { instanceId: string; type: PetIntentType; todoId?: string }; output: { accepted: boolean } }
 }

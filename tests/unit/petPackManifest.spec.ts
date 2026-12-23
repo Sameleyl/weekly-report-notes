@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -54,6 +54,21 @@ describe('validatePetPackManifest', () => {
     expect(validatePetPackManifest({ ...MANIFEST, hitRegion: { alphaMask: 'assets/mask.png' } })).not.toBeNull()
     expect(validatePetPackManifest({ ...MANIFEST, aspectRatio: 0.5625 })).not.toBeNull()
     expect(validatePetPackManifest({ ...MANIFEST, aspectRatio: 0 })).toBeNull()
+  })
+
+  it('可选 peek（贴边探头）结构校验', () => {
+    const peek = { head: { x: 48, y: 40, radius: 12 }, hand: 'assets/peek-hand.svg' }
+    expect(validatePetPackManifest({ ...MANIFEST, peek })).not.toBeNull()
+    expect(validatePetPackManifest({ ...MANIFEST, peek: { ...peek, hand: '' } })).toBeNull()
+    expect(validatePetPackManifest({ ...MANIFEST, peek: { hand: peek.hand } })).toBeNull()
+    expect(validatePetPackManifest({ ...MANIFEST, peek: { ...peek, head: { x: 48, y: 40, radius: 0 } } })).toBeNull()
+  })
+
+  it('自带宠物包 manifest 合法，且探头的手部图片存在', () => {
+    const dir = path.resolve(__dirname, '../../src/renderer/pet-packs/default-fish')
+    const manifest = validatePetPackManifest(JSON.parse(readFileSync(path.join(dir, 'manifest.json'), 'utf8')))
+    expect(manifest?.peek).toBeDefined()
+    expect(existsSync(path.join(dir, manifest!.peek!.hand))).toBe(true)
   })
 
   it('可选 actionGroups 结构校验', () => {

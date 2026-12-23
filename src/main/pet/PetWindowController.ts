@@ -3,6 +3,7 @@ import path from 'node:path'
 import type { PetInstanceState } from '../../shared/types'
 import type { Point } from './physics'
 import { clampToWorkArea, type WorkArea } from './physics'
+import { clampDragOffset, type PetBodyRect } from '../../shared/petDock'
 import { logger } from '../utils/logger'
 
 export interface PetDragInput {
@@ -11,9 +12,21 @@ export interface PetDragInput {
   screenY: number
 }
 
+export interface PetDragContext {
+  /** 人物在窗口内的范围。 */
+  body: PetBodyRect
+  /** 按下时人物已有的平移量（贴边状态下抓起时非 0）。 */
+  startOffset: Point
+}
+
+export interface PetDragResult extends Point {
+  offsetX: number
+  offsetY: number
+}
+
 export interface PetControllerHooks {
   onPositionChange?: (position: Point) => void
-  onDragEnd?: (velocity: { vx: number; vy: number }) => void
+  onDragEnd?: (velocity: { vx: number; vy: number }, offset: Point) => void
   onClosed?: () => void
 }
 
@@ -54,6 +67,7 @@ function workAreaAt(screenX: number, screenY: number): WorkArea {
 interface DragSession {
   startScreen: Point
   startWindow: Point
+  startOffset: Point
   samples: Array<{ x: number; y: number; t: number }>
 }
 
@@ -210,17 +224,19 @@ export class PetWindowController {
 
   /**
    * 拖拽：start 记录起点，move 跟随指针并按所在屏 workArea 夹取，end 估算速度供甩抛。
+   * 窗口被夹取后多出来的位移以 offset 返回，由渲染层平移人物，使其能真正碰到屏幕边缘。
    */
-  handleDrag(input: PetDragInput): Point {
-    if (this.isDestroyed()) return { x: 0, y: 0 }
+  handleDrag(input: PetDragInput, context: PetDragContext): PetDragResult {
+    if (this.isDestroyed()) return { x: 0, y: 0, offsetX: 0, offsetY: 0 }
     if (input.phase === 'start') {
       const startWindow = this.getPosition()
       this.dragSession = {
         startScreen: { x: input.screenX, y: input.screenY },
         startWindow,
+        startOffset: { ...context.startOffset },
         samples: [{ x: input.screenX, y: input.screenY, t: Date.now() }]
       }
-      return startWindow
+      return { ...startWindow, offsetX: context.startOffset.x, offsetY: context.startOffset.y }
     }
 
     if (!this.dragSession) {
@@ -228,6 +244,7 @@ export class PetWindowController {
       this.dragSession = {
         startScreen: { x: input.screenX, y: input.screenY },
         startWindow: this.getPosition(),
+        startOffset: { ...context.startOffset },
         samples: [{ x: input.screenX, y: input.screenY, t: Date.now() }]
       }
     }
@@ -235,16 +252,21 @@ export class PetWindowController {
     const session = this.dragSession
     const dx = input.screenX - session.startScreen.x
     const dy = input.screenY - session.startScreen.y
-    const raw = { x: session.startWindow.x + dx, y: session.startWindow.y + dy }
+    const raw = {
+      x: session.startWindow.x + session.startOffset.x + dx,
+      y: session.startWindow.y + session.startOffset.y + dy
+    }
     const area = workAreaAt(input.screenX, input.screenY)
     const clamped = clampToWorkArea(raw, area, this.size)
+    const offset = clampDragOffset({ x: raw.x - clamped.x, y: raw.y - clamped.y }, context.body, this.size)
+    const result: PetDragResult = { ...clamped, offsetX: offset.x, offsetY: offset.y }
     this.setBounds(clamped)
     this.hooks.onPositionChange?.(clamped)
 
     if (input.phase === 'move') {
       session.samples.push({ x: input.screenX, y: input.screenY, t: Date.now() })
       if (session.samples.length > 2) session.samples.shift()
-      return clamped
+      return result
     }
 
     // end：用最近采样估算速度（DIP/秒）
@@ -261,8 +283,8 @@ export class PetWindowController {
       }
     }
     this.dragSession = null
-    this.hooks.onDragEnd?.({ vx, vy })
-    return clamped
+    this.hooks.onDragEnd?.({ vx, vy }, offset)
+    return result
   }
 
   /** 显示器变更后回退到可见区。 */

@@ -85,7 +85,7 @@ function dismiss(): void {
 .pet-todo-bubble::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: var(--pet-tail-left, 50%);
   bottom: -7px;
   transform: translateX(-50%);
   border: 8px solid transparent;

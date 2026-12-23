@@ -152,6 +152,10 @@ const PET_INTENT_TYPES: readonly PetIntentType[] = [
   'menu-add-pet',
   'menu-hide-pet',
   'menu-remove-pet',
+  'menu-dock-left',
+  'menu-dock-right',
+  'menu-dock-bottom',
+  'menu-undock',
   'menu-quit',
   'menu-placeholder',
   'dismiss-checklist'

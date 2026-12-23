@@ -12,6 +12,14 @@
     "width": 173,
     "height": 206
   },
+  "peek": {
+    "head": {
+      "x": 224,
+      "y": 212,
+      "radius": 60
+    },
+    "hand": "assets/peek-hand.svg"
+  },
   "states": {
     "idle": {
       "animations": [

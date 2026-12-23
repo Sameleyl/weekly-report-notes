@@ -290,6 +290,14 @@ export class PetDirector {
         }
         return { accepted: removed }
       }
+      case 'menu-dock-left':
+        return { accepted: this.deps.manager.dock(instanceId, 'left') }
+      case 'menu-dock-right':
+        return { accepted: this.deps.manager.dock(instanceId, 'right') }
+      case 'menu-dock-bottom':
+        return { accepted: this.deps.manager.dock(instanceId, 'bottom') }
+      case 'menu-undock':
+        return { accepted: this.deps.manager.dock(instanceId, null) }
       case 'menu-add-pet':
         return { accepted: this.deps.manager.addInstance().accepted }
       case 'menu-quit':

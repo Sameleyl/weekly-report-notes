@@ -129,6 +129,14 @@ function nearestDisplay(cx: number, cy: number, displays: WorkArea[]): WorkArea 
   return best
 }
 
+/** 窗口所在（或最近）显示器的可用区；无显示器时返回 null。 */
+export function workAreaOf(position: Point, size: number, displays: WorkArea[]): WorkArea | null {
+  if (displays.length === 0) return null
+  const cx = position.x + size / 2
+  const cy = position.y + size / 2
+  return findDisplayContaining(cx, cy, displays) ?? nearestDisplay(cx, cy, displays)
+}
+
 function capSpeed(vx: number, vy: number, maxSpeed: number): { vx: number; vy: number } {
   if (maxSpeed <= 0) return { vx: 0, vy: 0 }
   const speed = Math.hypot(vx, vy)

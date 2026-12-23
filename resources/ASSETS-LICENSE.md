@@ -10,6 +10,7 @@
 | `resources/icon-small.svg` | 小尺寸简化图标矢量源（加粗笔画、更大字幅、缩小圆点） | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
 | `resources/icon.ico` | 由上述 SVG 经 `scripts/build-icon.mjs` 本地离屏渲染生成的多尺寸 ICO（16/24/32/48/64/128/256） | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
 | `src/renderer/components/PetMascot.vue` 内联 SVG | 桌面宠物“便签小精灵”视觉形象（纯组件内联矢量，无外部图片） | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
+| `src/renderer/pet-packs/default-fish/assets/peek-hand.svg` | 宠物贴边时扒着屏幕边缘的小手（参照“大肥鱼”形象的画风和配色绘制） | 为本项目绘制，配合 dsh-pet 形象使用 | 与宠物包素材一致：CC BY-NC-SA 4.0，仅限非商业使用 |
 
 ## 合规声明
 

@@ -60,6 +60,7 @@ describe('pet 校验器', () => {
       type: 'toggle-todo',
       todoId: 't1'
     })
+    expect(validatePetIntent({ instanceId: 'pet-1', type: 'menu-dock-right' }).type).toBe('menu-dock-right')
     expectValidationError(() => validatePetIntent({ instanceId: 'pet-1', type: 'unknown' }))
     expectValidationError(() => validatePetIntent({ instanceId: 'pet-1', type: 'toggle-todo' }))
   })

@@ -5,20 +5,24 @@ import {
   PET_MAX_INSTANCES,
   PET_SUBSYSTEM_STATE_KEY
 } from '../../shared/pet'
+import { dockOffset, dockedPosition, petBodyRect, resolveDockEdge, type PetBodyRect } from '../../shared/petDock'
 import type {
   PetBubbleMode,
+  PetDockEdge,
   PetInstanceState,
   PetInstanceViewDTO,
+  PetPackManifest,
   PetStateChangedPayload,
   PetSubsystemState
 } from '../../shared/types'
 import type { BroadcastFn } from '../services/broadcast'
 import type { PetStateStore } from './PetStateStore'
-import { resolveVisiblePosition, step, type Point, type WorkArea } from './physics'
+import { resolveVisiblePosition, step, workAreaOf, type Point, type WorkArea } from './physics'
 import {
   PetWindowController,
   type PetControllerHooks,
-  type PetDragInput
+  type PetDragInput,
+  type PetDragResult
 } from './PetWindowController'
 
 export const PET_PERSIST_DEBOUNCE_MS = 150
@@ -28,6 +32,8 @@ const PET_ADD_POSITION_OFFSET = 24
 export interface PetWindowManagerDeps {
   store: PetStateStore
   broadcast: BroadcastFn
+  /** 取宠物包 manifest，用于得知人物在窗口内的范围；缺省按默认包处理。 */
+  getManifest?: (packId: string) => PetPackManifest | null
   createController?: (instance: PetInstanceState, hooks: PetControllerHooks) => PetWindowController
 }
 
@@ -52,7 +58,8 @@ function defaultView(instance: PetInstanceState): PetInstanceViewDTO {
     bubble: null,
     checklist: null,
     canAddPet: true,
-    canRemovePet: false
+    canRemovePet: false,
+    dock: instance.dock ?? null
   }
 }
 
@@ -100,7 +107,7 @@ export class PetWindowManager {
       // 防御：同一 id 只保留一个实例，避免重复窗口
       if (this.instances.has(instance.id)) continue
       // 迁移/历史坐标可能来自旧浮标尺寸，按当前 size 回退到可见区，避免窗口落在屏幕外
-      const visible = resolveVisiblePosition(instance.position, areas, primary, instance.size)
+      const visible = this.resolvePosition(instance, areas, primary)
       if (visible.x !== instance.position.x || visible.y !== instance.position.y) {
         instance.position = { ...visible }
         positionChanged = true
@@ -126,7 +133,14 @@ export class PetWindowManager {
         current.position = { x: position.x, y: position.y }
         this.schedulePersist()
       },
-      onDragEnd: (velocity) => {
+      onDragEnd: (velocity, offset) => {
+        const current = this.instances.get(instance.id)
+        if (!current) return
+        const edge = resolveDockEdge(offset, this.bodyOf(current), current.size)
+        if (edge) {
+          this.dock(instance.id, edge)
+          return
+        }
         this.startFling(instance.id, velocity.vx, velocity.vy)
       },
       onClosed: () => {
@@ -150,11 +164,24 @@ export class PetWindowManager {
     }
   }
 
+  private bodyOf(instance: PetInstanceState): PetBodyRect {
+    return petBodyRect(this.deps.getManifest?.(instance.packId) ?? null, instance.size)
+  }
+
+  /** 贴边的宠物重新贴住同一条边（分辨率/显示器可能已变化），其余按可见区回退。 */
+  private resolvePosition(instance: PetInstanceState, areas: WorkArea[], primary: WorkArea): Point {
+    if (instance.dock) {
+      const area = workAreaOf(instance.position, instance.size, areas) ?? primary
+      return dockedPosition(instance.dock, instance.position, area, instance.size)
+    }
+    return resolveVisiblePosition(instance.position, areas, primary, instance.size)
+  }
+
   private handleDisplayChanged = (): void => {
     if (this.disposed) return
     const { areas, primary } = this.displays()
     for (const instance of this.instances.values()) {
-      const next = resolveVisiblePosition(instance.position, areas, primary, instance.size)
+      const next = this.resolvePosition(instance, areas, primary)
       if (next.x !== instance.position.x || next.y !== instance.position.y) {
         instance.position = { ...next }
         this.controllers.get(instance.id)?.applyPosition(next)
@@ -200,7 +227,8 @@ export class PetWindowManager {
       size: instance.size,
       position: { ...instance.position },
       canAddPet: this.instances.size < PET_MAX_INSTANCES,
-      canRemovePet: this.instances.size > 1
+      canRemovePet: this.instances.size > 1,
+      dock: instance.dock ?? null
     }
     this.views.set(instance.id, view)
     return view
@@ -236,7 +264,8 @@ export class PetWindowManager {
       size: instance.size,
       position: { ...instance.position },
       canAddPet: this.instances.size < PET_MAX_INSTANCES,
-      canRemovePet: this.instances.size > 1
+      canRemovePet: this.instances.size > 1,
+      dock: instance.dock ?? null
     }
     this.views.set(instanceId, merged)
     const payload: PetStateChangedPayload = { instanceId, state: clone(merged) }
@@ -354,11 +383,32 @@ export class PetWindowManager {
     return { applied: controller ? controller.setIgnoreMouse(ignore) : false }
   }
 
-  handleDrag(instanceId: string, input: PetDragInput): Point {
-    this.requireInstance(instanceId)
+  handleDrag(instanceId: string, input: PetDragInput): PetDragResult {
+    const instance = this.requireInstance(instanceId)
     const controller = this.controllers.get(instanceId)
     if (!controller) throw new AppError(ERROR_CODES.NOT_FOUND_001)
-    return controller.handleDrag(input)
+    const body = this.bodyOf(instance)
+    const startOffset = instance.dock ? dockOffset(instance.dock, body, instance.size) : { x: 0, y: 0 }
+    // 真正拖动才离开边缘；只是点一下（start → end）保持贴边
+    if (input.phase === 'move' && instance.dock) this.dock(instanceId, null)
+    return controller.handleDrag(input, { body, startOffset })
+  }
+
+  /** 贴到屏幕边缘；edge 为 null 时离开边缘。 */
+  dock(instanceId: string, edge: PetDockEdge | null): boolean {
+    const instance = this.instances.get(instanceId)
+    if (!instance) return false
+    if (edge) {
+      this.stopFling(instanceId)
+      const { areas, primary } = this.displays()
+      const area = workAreaOf(instance.position, instance.size, areas) ?? primary
+      instance.position = dockedPosition(edge, instance.position, area, instance.size)
+      this.controllers.get(instanceId)?.setBounds(instance.position)
+    }
+    instance.dock = edge
+    this.schedulePersist()
+    this.broadcastInstance(instance)
+    return true
   }
 
   setActivePack(packId: string): void {

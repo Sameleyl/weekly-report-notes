@@ -21,6 +21,15 @@ export function isValidHitRegion(value: unknown): boolean {
   )
 }
 
+function isValidPeek(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const { head, hand } = value as Record<string, unknown>
+  if (typeof hand !== 'string' || !hand.trim()) return false
+  if (!head || typeof head !== 'object' || Array.isArray(head)) return false
+  const { x, y, radius } = head as Record<string, unknown>
+  return isFiniteNumber(x) && isFiniteNumber(y) && isFiniteNumber(radius) && radius > 0
+}
+
 function isValidAnimations(value: unknown): boolean {
   if (!Array.isArray(value)) return false
   for (const animation of value) {
@@ -46,6 +55,7 @@ export function validatePetPackManifest(raw: unknown): PetPackManifest | null {
   if (!isFiniteNumber(obj.size) || obj.size <= 0) return null
   if (obj.aspectRatio !== undefined && (!isFiniteNumber(obj.aspectRatio) || obj.aspectRatio <= 0)) return null
   if (!isValidHitRegion(obj.hitRegion)) return null
+  if (obj.peek !== undefined && !isValidPeek(obj.peek)) return null
   if (!obj.states || typeof obj.states !== 'object' || Array.isArray(obj.states)) return null
   const states = obj.states as Record<string, unknown>
   const stateKeys = Object.keys(states)

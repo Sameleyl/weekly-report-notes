@@ -5,17 +5,20 @@
       :pack="pack"
       :instance-id="instanceId"
       :interactive="interactive"
+      :tucked="tucked"
       :action-request="actionRequest"
       @menu="openMenu"
       @tap="onTap"
       @background="onBackgroundTap"
       @action-start="onActionStart"
       @action-end="onActionEnd"
+      @hover="onHover"
     />
-    <PetBubble v-if="!view?.checklist" :bubble="view?.bubble ?? null" />
+    <PetBubble v-if="!view?.checklist && !tucked" :bubble="view?.bubble ?? null" :style="overlayStyle" />
     <PetChecklist
       v-if="view?.checklist"
       :checklist="view.checklist"
+      :style="overlayStyle"
       @toggle="toggleTodo"
       @dismiss="dismissChecklist"
     />
@@ -26,6 +29,7 @@
       :can-add-pet="view?.canAddPet ?? false"
       :can-remove-pet="view?.canRemovePet ?? false"
       :action-groups="pack?.manifest.actionGroups ?? []"
+      :dock="dock"
       @select="onMenuSelect"
       @action="onMenuAction"
       @close="menu = null"
@@ -35,6 +39,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { dockOffset, petBodyRect } from '../../shared/petDock'
 import type { PetInstanceViewDTO, PetIntentType, PetStateChangedPayload } from '../../shared/types'
 import { api, subscribe } from '../api/desktop'
 import PetBubble from './PetBubble.vue'
@@ -45,6 +50,12 @@ import { loadPack, pickRandomAction, type LoadedPetPack } from './petPackLoader'
 
 /** 待机（无待办）时每隔该时长随机播放一个动作。 */
 const IDLE_ACTION_INTERVAL_MS = 30000
+/** 贴边时指针移开后延迟收起，避免擦边时来回伸缩。 */
+const DOCK_TUCK_DELAY_MS = 500
+/** 贴边时普通气泡探出展示的时长；提醒气泡由主进程控制，展示到结束。 */
+const DOCK_NOTICE_MS = 6000
+/** 贴边时气泡与窗口边、人物头顶的间距。 */
+const DOCK_OVERLAY_GAP = 8
 
 const instanceId = new URLSearchParams(window.location.search).get('instanceId') ?? 'pet-1'
 const view = ref<PetInstanceViewDTO | null>(null)
@@ -58,6 +69,73 @@ let idleTimer: number | undefined
 let off: (() => void) | undefined
 
 const interactive = computed(() => Boolean(view.value?.checklist || menu.value))
+
+const dock = computed(() => view.value?.dock ?? null)
+const hovering = ref(false)
+const noticing = ref(false)
+let tuckTimer: number | undefined
+let noticeTimer: number | undefined
+/** 贴边且没有悬停、浮层、新气泡或正在播放的动作时收起，躲到屏幕边缘后面。 */
+const tucked = computed(
+  () =>
+    dock.value !== null &&
+    !hovering.value &&
+    !interactive.value &&
+    !noticing.value &&
+    !actionPlaying.value
+)
+
+/** 贴边时人物不在窗口中间，气泡/清单跟随人物并留在屏幕内；未贴边沿用默认位置。 */
+const overlayStyle = computed((): Record<string, string> | undefined => {
+  const edge = dock.value
+  const size = view.value?.size
+  if (!edge || !size) return undefined
+  const body = petBodyRect(pack.value?.manifest ?? null, size)
+  const offset = dockOffset(edge, body, size)
+  if (edge === 'bottom') {
+    return { top: 'auto', bottom: `${size - body.y - offset.y + DOCK_OVERLAY_GAP}px` }
+  }
+  const center = body.x + body.width / 2 + offset.x
+  const gap = `${DOCK_OVERLAY_GAP}px`
+  return edge === 'left'
+    ? { left: gap, right: 'auto', transform: 'none', '--pet-tail-left': `${center - DOCK_OVERLAY_GAP}px` }
+    : {
+        left: 'auto',
+        right: gap,
+        transform: 'none',
+        '--pet-tail-left': `calc(100% - ${size - center - DOCK_OVERLAY_GAP}px)`
+      }
+})
+
+function endHover(): void {
+  window.clearTimeout(tuckTimer)
+  tuckTimer = undefined
+  hovering.value = false
+}
+
+function onHover(hit: boolean): void {
+  if (hit) {
+    window.clearTimeout(tuckTimer)
+    tuckTimer = undefined
+    hovering.value = true
+  } else if (hovering.value && tuckTimer === undefined) {
+    tuckTimer = window.setTimeout(endHover, DOCK_TUCK_DELAY_MS)
+  }
+}
+
+/** 贴边时来了新气泡就探出来展示，普通气泡到时收回。 */
+watch(
+  () => view.value?.bubble?.id ?? null,
+  (id) => {
+    window.clearTimeout(noticeTimer)
+    noticing.value = id !== null
+    if (id !== null && view.value?.bubble?.type !== 'reminder') {
+      noticeTimer = window.setTimeout(() => {
+        noticing.value = false
+      }, DOCK_NOTICE_MS)
+    }
+  }
+)
 
 watch(
   () => view.value?.packId,
@@ -89,6 +167,8 @@ function dismissChecklist(): void {
 }
 
 function onMenuSelect(type: PetIntentType): void {
+  // 从菜单贴边后宠物会离开指针，不会再有移开事件，这里直接结束悬停
+  if (type.startsWith('menu-dock-')) endHover()
   void sendIntent(type)
 }
 
@@ -136,7 +216,7 @@ function onIdleTick(): void {
   if (!current || !current.visible) return
   if (current.semanticState !== 'idle') return
   if (current.checklist || menu.value) return
-  if (actionPlaying.value) return
+  if (actionPlaying.value || tucked.value) return
   playRandomAction()
 }
 
@@ -171,6 +251,8 @@ onMounted(() => {
 onUnmounted(() => {
   off?.()
   if (idleTimer !== undefined) window.clearInterval(idleTimer)
+  window.clearTimeout(tuckTimer)
+  window.clearTimeout(noticeTimer)
   window.removeEventListener('keydown', onKeydown)
 })
 </script>

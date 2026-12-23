@@ -153,7 +153,11 @@ function init(): void {
   // 宠物子系统装配：状态持久化 → 窗口管理 → 导演（端口复用 TodoRepository/TodoService）
   const petStateStore = new PetStateStore(settingRepo)
   const petPackCatalog = new PetPackCatalog()
-  const manager = new PetWindowManager({ store: petStateStore, broadcast })
+  const manager = new PetWindowManager({
+    store: petStateStore,
+    broadcast,
+    getManifest: (packId) => petPackCatalog.getManifest(packId)
+  })
   const director = new PetDirector({
     signals: {
       listOpen: () => todoRepo.listAll('open'),

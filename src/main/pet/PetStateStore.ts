@@ -1,5 +1,5 @@
 import { screen } from 'electron'
-import type { PetBubbleMode, PetInstanceState, PetSubsystemState } from '../../shared/types'
+import type { PetBubbleMode, PetDockEdge, PetInstanceState, PetSubsystemState } from '../../shared/types'
 import {
   PET_DEFAULT_BUBBLE_MODE,
   PET_DEFAULT_PACK_ID,
@@ -38,6 +38,10 @@ function defaultPositionFromScreen(size: number): PetPosition {
   const x = clamp(area.x + area.width - size - PET_DEFAULT_POSITION_INSET, area.x, area.x + area.width - size)
   const y = clamp(area.y + PET_DEFAULT_POSITION_INSET, area.y, area.y + area.height - size)
   return { x, y }
+}
+
+function isDockEdge(value: unknown): value is PetDockEdge {
+  return value === 'left' || value === 'right' || value === 'bottom'
 }
 
 function parseJson(raw: string | null): unknown {
@@ -117,7 +121,8 @@ export class PetStateStore {
       size,
       displayId,
       visible,
-      ...(suspended !== undefined ? { suspended } : {})
+      ...(suspended !== undefined ? { suspended } : {}),
+      ...(isDockEdge(obj.dock) ? { dock: obj.dock } : {})
     }
   }
 

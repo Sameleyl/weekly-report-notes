@@ -7,6 +7,23 @@
       移除该宠物
     </button>
     <button type="button" class="menu-item" @click="select('menu-hide-pet')">隐藏宠物</button>
+    <div class="menu-sep"></div>
+    <button type="button" class="menu-item menu-toggle" @click="showDock = !showDock">
+      贴边 <span class="menu-arrow">{{ showDock ? '▾' : '▸' }}</span>
+    </button>
+    <template v-if="showDock">
+      <button
+        v-for="option in DOCK_OPTIONS"
+        :key="option.edge"
+        type="button"
+        class="menu-item menu-sub-item"
+        :disabled="dock === option.edge"
+        @click="select(option.intent)"
+      >
+        {{ option.label }}
+      </button>
+    </template>
+    <button v-if="dock" type="button" class="menu-item" @click="select('menu-undock')">离开边缘</button>
     <template v-if="actionGroups.length">
       <div class="menu-sep"></div>
       <button type="button" class="menu-item menu-toggle" @click="showActions = !showActions">
@@ -44,7 +61,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import type { PetIntentType, PetPackActionGroup } from '../../shared/types'
+import type { PetDockEdge, PetIntentType, PetPackActionGroup } from '../../shared/types'
+
+const DOCK_OPTIONS: ReadonlyArray<{ edge: PetDockEdge; intent: PetIntentType; label: string }> = [
+  { edge: 'left', intent: 'menu-dock-left', label: '靠左边' },
+  { edge: 'right', intent: 'menu-dock-right', label: '靠右边' },
+  { edge: 'bottom', intent: 'menu-dock-bottom', label: '靠底部' }
+]
 
 const props = defineProps<{
   x: number
@@ -52,6 +75,7 @@ const props = defineProps<{
   canAddPet: boolean
   canRemovePet: boolean
   actionGroups: PetPackActionGroup[]
+  dock: PetDockEdge | null
 }>()
 const emit = defineEmits<{
   (event: 'select', type: PetIntentType): void
@@ -61,6 +85,7 @@ const emit = defineEmits<{
 
 const menuRef = ref<HTMLElement | null>(null)
 const showActions = ref(false)
+const showDock = ref(false)
 const expandedGroup = ref<string | null>(null)
 
 /** 菜单限制在宠物窗口内，避免靠边时被窗口裁切点不到。 */

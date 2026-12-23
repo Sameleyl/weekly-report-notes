@@ -45,7 +45,8 @@ class FakeManager {
       bubble: null,
       checklist: null,
       canAddPet: true,
-      canRemovePet: false
+      canRemovePet: false,
+      dock: null
     }
   }
 
@@ -59,6 +60,13 @@ class FakeManager {
 
   hide(instanceId: string): boolean {
     this.hidden.push(instanceId)
+    return true
+  }
+
+  docks: Array<string | null> = []
+
+  dock(_instanceId: string, edge: string | null): boolean {
+    this.docks.push(edge)
     return true
   }
 
@@ -346,5 +354,13 @@ describe('PetDirector 语义映射', () => {
       h.director.mapSemanticToPackState('alert', { defaultState: 'idle', states: { idle: {}, alert: {} } })
     ).toBe('alert')
     expect(h.director.mapSemanticToPackState('focus', { defaultState: 'idle', states: { idle: {} } })).toBe('idle')
+  })
+
+  it('贴边菜单意图转交窗口管理器', () => {
+    const h = createHarness()
+    for (const type of ['menu-dock-left', 'menu-dock-right', 'menu-dock-bottom', 'menu-undock'] as const) {
+      expect(h.director.handleIntent({ instanceId: 'pet-1', type }).accepted).toBe(true)
+    }
+    expect(h.manager.docks).toEqual(['left', 'right', 'bottom', null])
   })
 })
