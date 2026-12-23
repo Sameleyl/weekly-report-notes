@@ -20,3 +20,14 @@ coverage/
 Thumbs.db
 .idea/
 .vscode/
+
+# 数字分身 / SDD 专用规范与制品（仅本地使用，不上传远程仓库）
+.agents/
+.trae/
+.trae-html-share-packages/
+.codegraph/
+.ai-sdd/
+openspec/
+AGENTS.md
+CLAUDE.md
+project-profile.yaml
