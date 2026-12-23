@@ -1,0 +1,27 @@
+{
+  "id": "default-fish",
+  "name": "dsh-pet 默认鱼",
+  "version": "0.1.0",
+  "attribution": "dsh-pet (PC2005-cloud) · 代码 MIT · 素材 CC BY-NC-SA 4.0（署名-非商业-相同方式共享）",
+  "defaultState": "idle",
+  "size": 462,
+  "aspectRatio": 0.5625,
+  "hitRegion": { "x": 144, "y": 137, "width": 173, "height": 206 },
+  "states": {
+    "idle": {
+      "animations": [{ "id": "idle", "src": "assets/idle.webm", "loop": true }]
+    },
+    "focus": {
+      "animations": [{ "id": "focus", "src": "assets/focus.webm", "loop": true }]
+    },
+    "celebrate": {
+      "animations": [{ "id": "celebrate", "src": "assets/celebrate.webm", "loop": false, "next": "idle" }]
+    },
+    "alert": {
+      "animations": [{ "id": "alert", "src": "assets/alert.webm", "loop": false, "next": "idle" }]
+    },
+    "sleep": {
+      "animations": [{ "id": "sleep", "src": "assets/sleep.webm", "loop": true }]
+    }
+  }
+}

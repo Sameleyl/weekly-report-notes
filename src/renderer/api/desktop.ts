@@ -6,6 +6,9 @@ import type {
   IpcChannel,
   IpcInput,
   IpcOutput,
+  PetBubbleMode,
+  PetInstanceViewDTO,
+  PetIntentType,
   ReminderRuleDTO,
   ReminderRuleInput,
   SummaryNoteInput,
@@ -15,7 +18,6 @@ import type {
   TodoListInput,
   TodoSetStatusInput,
   TodoUpdateInput,
-  WidgetForm,
   WidgetStatePatch
 } from '../../shared/types'
 import { toast } from './toast'
@@ -62,6 +64,8 @@ export const api = {
   setAutoLaunch: (enabled: boolean) => invoke('settings:setAutoLaunch', { enabled }),
   setRemindersEnabled: (enabled: boolean) => invoke('settings:setRemindersEnabled', { enabled }),
   setWidgetShortcut: (accelerator: string) => invoke('settings:setWidgetShortcut', { accelerator }),
+  setPetPack: (packId: string) => invoke('settings:setPetPack', { packId }),
+  setPetBubbleMode: (mode: PetBubbleMode) => invoke('settings:setPetBubbleMode', { mode }),
   quitApp: () => invoke('settings:quit', undefined),
 
   listHolidays: (input: HolidayListInput) => invoke('holiday:list', input),
@@ -71,8 +75,6 @@ export const api = {
   toggleMaximize: () => invoke('window:toggleMaximize', undefined),
   closeWindow: () => invoke('window:close', undefined),
 
-  getReminder: () => invoke('reminder:get', undefined),
-  openReminder: () => invoke('reminder:open', undefined),
   listReminderRules: (): Promise<ReminderRuleDTO[]> => invoke('reminder:listRules', undefined),
   saveReminderRule: (input: ReminderRuleInput): Promise<ReminderRuleDTO> =>
     invoke('reminder:saveRule', input),
@@ -81,6 +83,17 @@ export const api = {
 
   getWidgetState: () => invoke('widget:getState', undefined),
   setWidgetState: (patch: WidgetStatePatch) => invoke('widget:setState', patch),
-  setForm: (form: WidgetForm) => invoke('widget:setForm', { form }),
-  openMainWindow: () => invoke('widget:openMain', undefined)
+  openMainWindow: () => invoke('widget:openMain', undefined),
+
+  getPetSnapshot: (instanceId: string): Promise<PetInstanceViewDTO> => invoke('pet:getSnapshot', { instanceId }),
+  setPetIgnoreMouse: (instanceId: string, ignore: boolean) =>
+    invoke('pet:setIgnoreMouse', { instanceId, ignore }),
+  petDrag: (input: {
+    instanceId: string
+    phase: 'start' | 'move' | 'end'
+    screenX: number
+    screenY: number
+  }) => invoke('pet:drag', input),
+  petIntent: (input: { instanceId: string; type: PetIntentType; todoId?: string }) =>
+    invoke('pet:intent', input)
 }

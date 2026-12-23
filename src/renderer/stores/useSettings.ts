@@ -11,6 +11,8 @@ const state = reactive({
   savingAutoLaunch: false,
   savingReminders: false,
   savingShortcut: false,
+  savingPetPack: false,
+  savingBubbleMode: false,
   importing: false,
   reminderRules: [] as ReminderRuleDTO[],
   savingRule: false,
@@ -153,6 +155,34 @@ async function setWidgetShortcut(accelerator: string): Promise<{ registered: boo
   }
 }
 
+async function setPetPack(packId: string): Promise<void> {
+  state.savingPetPack = true
+  try {
+    const result = await api.setPetPack(packId)
+    if (state.settings) state.settings.petPackId = result.packId
+    toast.success('宠物包已切换')
+  } catch (error) {
+    reportError(error)
+    await load()
+  } finally {
+    state.savingPetPack = false
+  }
+}
+
+async function setPetBubbleMode(mode: 'always' | 'occasional'): Promise<void> {
+  state.savingBubbleMode = true
+  try {
+    const result = await api.setPetBubbleMode(mode)
+    if (state.settings) state.settings.petBubbleMode = result.mode
+    toast.success('气泡模式已更新')
+  } catch (error) {
+    reportError(error)
+    await load()
+  } finally {
+    state.savingBubbleMode = false
+  }
+}
+
 async function importHolidays(jsonText: string): Promise<{ ok: boolean; message: string }> {
   state.importing = true
   try {
@@ -188,6 +218,8 @@ export function useSettingsStore() {
     setAutoLaunch,
     setRemindersEnabled,
     setWidgetShortcut,
+    setPetPack,
+    setPetBubbleMode,
     importHolidays,
     quit
   }

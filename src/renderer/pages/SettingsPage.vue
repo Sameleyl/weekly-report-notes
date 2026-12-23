@@ -61,14 +61,56 @@
 
       <section class="settings-group">
         <div class="settings-group-title">
-          <h2>桌面组件</h2>
-          <p>用一组快捷键随时唤出卡片或收起回宠物形态。</p>
+          <h2>桌面宠物</h2>
+          <p>选择宠物外观与气泡展示节奏。</p>
         </div>
         <div>
           <div class="setting-row">
             <div class="setting-copy">
-              <strong>唤出快捷键</strong>
-              <span>组件隐藏或处于宠物态时按下即展开为卡片并置顶聚焦；卡片态再按收起回宠物</span>
+              <strong>宠物包</strong>
+              <span>本期仅内置默认宠物包，机制支持后续扩展</span>
+            </div>
+            <select
+              class="pet-pack-select"
+              :value="settings.petPackId"
+              :disabled="store.state.savingPetPack"
+              aria-label="宠物包"
+              @change="onPetPack"
+            >
+              <option v-for="pack in settings.petPacks" :key="pack.id" :value="pack.id">
+                {{ pack.name }}
+              </option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>气泡常驻模式</strong>
+              <span>开启后每次变化都提示；关闭为偶发模式，仅重要变化提示</span>
+            </div>
+            <label class="switch">
+              <input
+                type="checkbox"
+                :checked="settings.petBubbleMode === 'always'"
+                :disabled="store.state.savingBubbleMode"
+                aria-label="气泡常驻模式"
+                @change="onBubbleMode"
+              />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-group">
+        <div class="settings-group-title">
+          <h2>桌面组件</h2>
+          <p>用一组快捷键随时显示或隐藏桌面宠物。</p>
+        </div>
+        <div>
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>显示/隐藏桌面宠物快捷键</strong>
+              <span>按下即切换桌面宠物显示/隐藏；桌面卡片仍可从主窗口或托盘打开</span>
             </div>
             <div class="shortcut-controls">
               <code class="path-value">{{ shortcutLabel }}</code>
@@ -105,7 +147,7 @@
               快捷键注册失败（可能被其他程序占用），请重新录制或恢复默认
             </p>
             <p v-else-if="!settings.widgetShortcut" class="field-help">
-              未设置唤出快捷键；仍可单击宠物或托盘显示组件。
+              未设置快捷键；仍可单击宠物或托盘显示宠物。
             </p>
             <p v-if="recording" class="import-message shortcut-guide" role="status">
               请按下包含 Ctrl / Alt / Shift / Win 中至少一个修饰键的组合键，按 Esc 取消
@@ -268,6 +310,14 @@ function onReminders(event: Event): void {
   void store.setRemindersEnabled((event.target as HTMLInputElement).checked)
 }
 
+function onPetPack(event: Event): void {
+  void store.setPetPack((event.target as HTMLSelectElement).value)
+}
+
+function onBubbleMode(event: Event): void {
+  void store.setPetBubbleMode((event.target as HTMLInputElement).checked ? 'always' : 'occasional')
+}
+
 function acceleratorFromEvent(event: KeyboardEvent): string | null {
   if (['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return null
   const parts: string[] = []
@@ -365,5 +415,13 @@ function onQuit(): void {
 }
 .shortcut-guide {
   margin: 2px 0 0;
+}
+.pet-pack-select {
+  min-width: 160px;
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 13px;
+  background: #ffffff;
 }
 </style>

@@ -29,6 +29,7 @@ vi.mock('electron', () => {
     private bounds: Bounds
     private visible = false
     private destroyed = false
+    private ignoreCalls: Array<{ ignore: boolean; forward?: boolean }> = []
     readonly options: Record<string, unknown>
     readonly alwaysOnTopCalls: TopCall[] = []
     focusCalls = 0
@@ -71,6 +72,10 @@ vi.mock('electron', () => {
       this.alwaysOnTopCalls.push({ flag, level })
     }
 
+    setIgnoreMouseEvents(ignore: boolean, forward?: { forward?: boolean }): void {
+      this.ignoreCalls.push({ ignore, forward: forward?.forward })
+    }
+
     focus(): void {
       this.focusCalls += 1
     }
@@ -78,6 +83,9 @@ vi.mock('electron', () => {
     restore(): void {}
     loadURL(): void {}
     loadFile(): void {}
+    destroy(): void {
+      this.destroyed = true
+    }
 
     getPosition(): [number, number] {
       return [this.bounds.x, this.bounds.y]
@@ -91,7 +99,6 @@ vi.mock('electron', () => {
       return { ...this.bounds }
     }
 
-    /** 同步触发 resize/move，模拟 setBounds 引起的尺寸事件。 */
     setBounds(next: Partial<Bounds>): void {
       this.bounds = { ...this.bounds, ...next }
       this.emit('resize')
@@ -124,8 +131,7 @@ vi.mock('electron', () => {
 })
 
 import type { SettingRepository } from '../../src/main/repositories/settingRepository'
-import { resolvePetPosition, WidgetWindowController } from '../../src/main/windows/widgetWindow'
-import { validateSetForm } from '../../src/main/ipc/validate'
+import { WidgetWindowController } from '../../src/main/windows/widgetWindow'
 
 class FakeSettings {
   store = new Map<string, string>()
@@ -134,6 +140,9 @@ class FakeSettings {
   }
   set(key: string, value: string): void {
     this.store.set(key, value)
+  }
+  delete(key: string): number {
+    return this.store.delete(key) ? 1 : 0
   }
 }
 
@@ -153,244 +162,87 @@ function resetWindowLog(win: any): void {
   win.showInactiveCalls = 0
 }
 
-function cardState(settings: FakeSettings): { width: number; form?: string; summonedTop?: string } {
-  return JSON.parse(settings.get('widget_state') ?? '{}') as {
-    width: number
-    form?: string
-    summonedTop?: string
-  }
+function persisted(settings: FakeSettings): Record<string, unknown> {
+  return JSON.parse(settings.get('widget_state') ?? '{}') as Record<string, unknown>
 }
 
 beforeEach(() => {
   hoisted.instances.length = 0
 })
 
-describe('WidgetWindowController 形态切换与持久化', () => {
-  it('切回浮标后卡片 width 不被浮标尺寸污染（switching 守卫 + form 判定）', () => {
+describe('WidgetWindowController 卡片语义', () => {
+  it('默认状态为卡片且不包含 form 字段', () => {
     const settings = new FakeSettings()
     const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-
-    controller.setForm('card')
-    controller.applyState({ width: 400 })
-    expect(cardState(settings).width).toBe(400)
-
-    controller.setForm('pet')
-    expect(controller.getState().form).toBe('pet')
-    expect(cardState(settings).width).toBe(400)
+    const state = controller.getState()
+    expect(state.width).toBeGreaterThan(0)
+    expect(state.visible).toBe(true)
+    expect('form' in state).toBe(false)
   })
 
-  it('浮标态拖拽只写 widget_pet_state，不污染卡片 x/y', () => {
-    const settings = new FakeSettings()
-    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-    controller.setForm('card')
-    controller.applyState({ x: 300, y: 200 })
-
-    const cardBefore = JSON.parse(settings.get('widget_state') ?? '{}') as { x: number; y: number }
-    controller.setForm('pet')
-    controller.applyState({ x: 120, y: 80 })
-
-    const pet = JSON.parse(settings.get('widget_pet_state') ?? '{}') as { x: number; y: number }
-    expect(pet).toEqual({ x: 120, y: 80 })
-    const cardAfter = JSON.parse(settings.get('widget_state') ?? '{}') as { x: number; y: number }
-    expect(cardAfter.x).toBe(cardBefore.x)
-    expect(cardAfter.y).toBe(cardBefore.y)
-  })
-
-  it('persist 不写入 form 与 summonedTop', () => {
-    const settings = new FakeSettings()
-    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-    controller.restoreOnStartup()
-    controller.toggleForm()
-    const persisted = cardState(settings)
-    expect(persisted.form).toBeUndefined()
-    expect(persisted.summonedTop).toBeUndefined()
-  })
-})
-
-describe('宠物形态恒 screen-saver 置顶且不抢焦点', () => {
-  it('启动恢复：宠物 setAlwaysOnTop(true, screen-saver)、showInactive、不 focus', () => {
+  it('启动恢复按上次可见状态 showInactive 且不抢焦点', () => {
     const settings = new FakeSettings()
     const controller = new WidgetWindowController(settings as unknown as SettingRepository)
     controller.restoreOnStartup()
     const win = latestWindow()
-    expect(controller.getState().form).toBe('pet')
-    expect(lastTop(win)).toEqual({ flag: true, level: 'screen-saver' })
     expect(win.focusCalls).toBe(0)
-    expect(win.showCalls).toBe(0)
     expect(win.showInactiveCalls).toBe(1)
     expect(win.options.skipTaskbar).toBe(true)
-    expect(win.options.alwaysOnTop).toBe(true)
   })
 
-  it('隐藏后托盘 show(true) 宠物仍强制 showInactive 且置顶', () => {
+  it('隐藏后不再恢复卡片', () => {
+    const settings = new FakeSettings()
+    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
+    controller.restoreOnStartup()
+    controller.hide()
+    const win = latestWindow()
+    resetWindowLog(win)
+    hoisted.instances.length = 0
+    const restored = new WidgetWindowController(settings as unknown as SettingRepository)
+    restored.restoreOnStartup()
+    expect(hoisted.instances.length).toBe(0)
+    expect(restored.getState().visible).toBe(false)
+  })
+
+  it('applyState 更新宽度/不透明度/置顶并持久化卡片字段', () => {
     const settings = new FakeSettings()
     const controller = new WidgetWindowController(settings as unknown as SettingRepository)
     controller.restoreOnStartup()
     const win = latestWindow()
-    controller.hide()
     resetWindowLog(win)
 
-    controller.show(true)
+    controller.applyState({ width: 400, opacity: 80, pinned: true })
+    const state = controller.getState()
+    expect(state.width).toBe(400)
+    expect(state.opacity).toBe(80)
+    expect(state.pinned).toBe(true)
     expect(lastTop(win)).toEqual({ flag: true, level: 'screen-saver' })
-    expect(win.focusCalls).toBe(0)
-    expect(win.showCalls).toBe(0)
-    expect(win.showInactiveCalls).toBe(1)
+    const data = persisted(settings)
+    expect(data.width).toBe(400)
+    expect(data.opacity).toBe(80)
+    expect(data.pinned).toBe(true)
+    expect(data.form).toBeUndefined()
   })
 
-  it('applyState visible=true 宠物走 showInactive，不 focus', () => {
+  it('位置持久化只写 widget_state，不写 widget_pet_state', () => {
+    const settings = new FakeSettings()
+    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
+    controller.restoreOnStartup()
+    controller.applyState({ x: 300, y: 200 })
+    const data = persisted(settings)
+    expect(data.x).toBe(300)
+    expect(data.y).toBe(200)
+    expect(settings.get('widget_pet_state')).toBeNull()
+  })
+
+  it('pinned=false 时置顶级别回到 normal', () => {
     const settings = new FakeSettings()
     const controller = new WidgetWindowController(settings as unknown as SettingRepository)
     controller.restoreOnStartup()
     const win = latestWindow()
-    controller.hide()
-    resetWindowLog(win)
-
-    controller.applyState({ visible: true })
-    expect(win.focusCalls).toBe(0)
-    expect(win.showCalls).toBe(0)
-    expect(win.showInactiveCalls).toBe(1)
-  })
-
-  it('宠物态忽略 pinned 补丁，保持恒置顶偏好', () => {
-    const settings = new FakeSettings()
-    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-    controller.restoreOnStartup()
-    const win = latestWindow()
-    resetWindowLog(win)
-
     controller.applyState({ pinned: true })
-    expect(controller.getState().pinned).toBe(false)
-    expect(win.alwaysOnTopCalls).toHaveLength(0)
-  })
-})
-
-describe('快捷键唤出与 pinned 解耦', () => {
-  it('隐藏态 toggleForm：设为 card + screen-saver 置顶 + show()+focus()', () => {
-    const settings = new FakeSettings()
-    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-    controller.hide()
-
-    controller.toggleForm()
-    const win = latestWindow()
-    expect(controller.getState().form).toBe('card')
-    expect(controller.getState().visible).toBe(true)
-    expect(lastTop(win)).toEqual({ flag: true, level: 'screen-saver' })
-    expect(win.focusCalls).toBe(1)
-    expect(win.showCalls).toBe(1)
-  })
-
-  it('可见宠物态 toggleForm：切 card + screen-saver + focus', () => {
-    const settings = new FakeSettings()
-    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-    controller.restoreOnStartup()
-    const win = latestWindow()
     resetWindowLog(win)
-
-    controller.toggleForm()
-    expect(controller.getState().form).toBe('card')
-    expect(lastTop(win)).toEqual({ flag: true, level: 'screen-saver' })
-    expect(win.focusCalls).toBe(1)
-    expect(win.showCalls).toBe(1)
-  })
-
-  it('可见卡片态 toggleForm：收起回 pet + 恒置顶 + showInactive 不 focus', () => {
-    const settings = new FakeSettings()
-    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-    controller.restoreOnStartup()
-    controller.toggleForm()
-    const win = latestWindow()
-    resetWindowLog(win)
-
-    controller.toggleForm()
-    expect(controller.getState().form).toBe('pet')
-    expect(lastTop(win)).toEqual({ flag: true, level: 'screen-saver' })
-    expect(win.focusCalls).toBe(0)
-    expect(win.showCalls).toBe(0)
-    expect(win.showInactiveCalls).toBe(1)
-  })
-
-  it('未 pinned 卡片被快捷键唤出仍置顶；手动取消固定切回 normal；隐藏后再唤出再次置顶', () => {
-    const settings = new FakeSettings()
-    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-    controller.restoreOnStartup()
-    const win = latestWindow()
-    expect(controller.getState().pinned).toBe(false)
-
-    controller.toggleForm() // pet → card（summonedTop）
-    expect(lastTop(win)).toEqual({ flag: true, level: 'screen-saver' })
-
-    resetWindowLog(win)
-    controller.applyState({ pinned: false }) // 用户手动取消固定
+    controller.applyState({ pinned: false })
     expect(lastTop(win)).toEqual({ flag: false, level: 'normal' })
-    expect(controller.getState().pinned).toBe(false)
-
-    controller.hide()
-    resetWindowLog(win)
-    controller.toggleForm() // 隐藏态再次快捷键唤出
-    expect(controller.getState().form).toBe('card')
-    expect(lastTop(win)).toEqual({ flag: true, level: 'screen-saver' })
-    expect(win.focusCalls).toBe(1)
-    expect(win.showCalls).toBe(1)
-  })
-
-  it('hide 重置 summonedTop：卡片唤出后隐藏，托盘 show(true) 不保留一次性置顶', () => {
-    const settings = new FakeSettings()
-    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-    controller.restoreOnStartup()
-    controller.toggleForm() // 卡片唤出置顶（pinned=false）
-    const win = latestWindow()
-    controller.hide()
-    resetWindowLog(win)
-
-    controller.show(true)
-    expect(lastTop(win)).toEqual({ flag: false, level: 'normal' })
-    expect(win.focusCalls).toBe(1)
-  })
-
-  it('widget:setForm 默认 opts 不强制置顶不聚焦', () => {
-    const settings = new FakeSettings()
-    const controller = new WidgetWindowController(settings as unknown as SettingRepository)
-    controller.restoreOnStartup()
-    const win = latestWindow()
-    resetWindowLog(win)
-
-    controller.setForm('card')
-    expect(lastTop(win)).toEqual({ flag: false, level: 'normal' })
-    expect(win.focusCalls).toBe(0)
-    expect(win.showInactiveCalls).toBe(1)
-  })
-})
-
-describe('resolvePetPosition', () => {
-  const primary = { x: 0, y: 0, width: 1920, height: 1080 }
-  const displays = [primary]
-
-  it('可见区内沿用原坐标', () => {
-    expect(resolvePetPosition({ x: 100, y: 120 }, displays, primary, 56)).toEqual({ x: 100, y: 120 })
-  })
-
-  it('越界坐标回退主屏可见点', () => {
-    const fallback = resolvePetPosition({ x: 5000, y: 5000 }, displays, primary, 56)
-    expect(fallback).toEqual({ x: 1920 - 56 - 24, y: 24 })
-  })
-
-  it('无历史坐标回退主屏可见点', () => {
-    expect(resolvePetPosition(null, displays, primary, 56)).toEqual({ x: 1920 - 56 - 24, y: 24 })
-  })
-})
-
-describe('validateSetForm', () => {
-  it('接受合法形态', () => {
-    expect(validateSetForm({ form: 'pet' })).toEqual({ form: 'pet' })
-    expect(validateSetForm({ form: 'card' })).toEqual({ form: 'card' })
-  })
-
-  it('非法形态抛校验错误', () => {
-    expect(() => validateSetForm({ form: 'mini' })).toThrowError()
-    try {
-      validateSetForm({})
-    } catch (error) {
-      expect((error as { code?: string }).code).toBe('ERR_VALIDATION_001')
-    }
   })
 })

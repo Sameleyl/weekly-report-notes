@@ -24,6 +24,7 @@ export interface ReminderRuleWriteRow {
 export class SettingRepository {
   private readonly getStmt
   private readonly setStmt
+  private readonly deleteStmt
   private readonly deleteFiredStmt
   private readonly listRemindersStmt
   private readonly listRuleRowsStmt
@@ -38,6 +39,7 @@ export class SettingRepository {
       `INSERT INTO app_setting(key, value, updated_at) VALUES(?, ?, ?)
        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
     )
+    this.deleteStmt = db.prepare('DELETE FROM app_setting WHERE key = ?')
     this.deleteFiredStmt = db.prepare(
       "DELETE FROM app_setting WHERE key LIKE 'fired:%' AND substr(key, 7, 10) < ?"
     )
@@ -66,6 +68,11 @@ export class SettingRepository {
 
   set(key: string, value: string, now: number = Date.now()): void {
     this.setStmt.run(key, value, now)
+  }
+
+  /** 删除指定 key，返回受影响行数；仅删除指定 key。 */
+  delete(key: string): number {
+    return this.deleteStmt.run(key).changes
   }
 
   /** 清理早于 cutoff（YYYY-MM-DD）的 fired 幂等键；不触碰其他键。 */

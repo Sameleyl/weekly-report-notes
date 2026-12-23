@@ -144,10 +144,12 @@
 # 系统架构与设计资料
 
 - path: system/系统整体架构（architecture-overview）.md
-  summary: "系统架构总览、技术栈、部署拓扑"
+  summary: "系统架构总览、技术栈、部署拓扑；含 2026-12-22 目标架构：桌面宠物主界面五层分层与宠物子系统边界"
   scope: all
   stage: [proposal, specs, design]
   load_policy: stage-start
+  triggers:
+    - "涉及桌面宠物子系统、宠物导演、窗口宿主、渲染运行时、宠物包、多窗口运行模型或宠物主界面目标架构"
 
 - path: system/系统模块与能力视图（system-structure-capability）.md
   summary: "系统模块划分与各模块能力清单"
@@ -232,13 +234,14 @@
     - "涉及 AppFrame2、BO/Engine/DAO、.bo datasource、ServiceFactory XML 注册、新增 DAO 访问表或 Engine SQL 拼装代码"
 
 - path: engineering/设计约束（design-conventions）.md
-  summary: "分层职责、接口复用、跨模块通信、缓存、事务、设计评审约束"
+  summary: "分层职责、接口复用、跨模块通信、缓存、事务、设计评审约束；含宠物子系统四边界与依赖方向约束"
   scope: all
   stage: [design, tasks, apply]
   load_policy: on-demand
   triggers:
     - "design/tasks 涉及分层职责、事务边界、缓存、接口复用、跨模块通信"
     - "需要判断某逻辑应放在 CSF/SV/DAO/前端/PSV 哪一层"
+    - "涉及宠物子系统边界、宠物导演、业务层与宠物运行时依赖方向或禁止项"
 
 - path: engineering/接口设计规范（api-style-guide）.md
   summary: "BSV/PSV/网关/跨中心接口分类、命名、参数、返回值、服务注册和复用流程"
@@ -320,7 +323,7 @@
     - "设计涉及数据模型、表归属、状态字段或关系表"
 
 - path: data/数据归属与主数据源（data-ownership）.md
-  summary: "数据归属规则、主数据源、中心逻辑库与跨中心写入约束"
+  summary: "数据归属规则、主数据源、中心逻辑库与跨中心写入约束；含业务唯一真源与宠物状态边界"
   scope: all
   stage: [proposal, specs, design, tasks, apply]
   load_policy: on-demand
@@ -328,6 +331,7 @@
     - "涉及数据写入、主数据归属、跨中心同步、数据源选择或谁负责落库"
     - "设计需要判断某字段/表/业务对象属于哪个中心"
     - "需要判断表属于哪个业务中心、数据域或逻辑库/datasource"
+    - "涉及宠物状态存储、settings 表新 key、旧 widget 配置迁移或宠物数据边界"
 
 - path: data/枚举值字典（enum-dictionary）.md
   summary: "业务枚举值、状态码、类型编码字典"
@@ -339,13 +343,14 @@
     - "需要避免自行编造枚举、状态或类型值"
 
 - path: business/领域术语与业务对象（domain-glossary）.md
-  summary: "业务术语定义与领域对象说明"
+  summary: "业务术语定义与领域对象说明；含宠物子系统术语（宠物导演、宠物包、五语义态等）"
   scope: all
   stage: [proposal, specs, design]
   load_policy: on-demand
   triggers:
     - "需求包含领域术语、业务对象、对象边界或名词含义需要统一"
     - "proposal/specs/design 需要定义术语、参与方、业务对象"
+    - "涉及宠物导演、宠物窗口宿主、宠物渲染运行时、宠物包、快捷待办面板、五语义态、点击穿透/命中区、甩抛/跨屏漫游等术语"
 
 - path: business/业务流程描述（business-process）.md
   summary: "核心业务流程步骤、分支条件、异常处理"

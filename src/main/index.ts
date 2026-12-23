@@ -1,15 +1,22 @@
 import { app, clipboard, dialog, globalShortcut, Menu, type Tray } from 'electron'
 import path from 'node:path'
 import { currentWeekStart } from '../shared/dateWeek'
+import { AppError, ERROR_CODES } from '../shared/errors'
+import type { TodoChangedPayload } from '../shared/types'
 import { openDatabase, type DB } from './db'
 import { importBuiltinHolidays } from './db/importHolidays'
 import { migrate } from './db/migrate'
 import { seed } from './db/seed'
 import { registerIpc } from './ipc/register'
+import { PetPackCatalog } from './pet/PetPackCatalog'
+import { PetStateStore } from './pet/PetStateStore'
+import { PetWindowManager } from './pet/PetWindowManager'
+import { PetDirector } from './pet/director/PetDirector'
 import { HolidayRepository } from './repositories/holidayRepository'
 import { SettingRepository } from './repositories/settingRepository'
 import { SummaryRepository } from './repositories/summaryRepository'
 import { TodoRepository } from './repositories/todoRepository'
+import type { BroadcastFn } from './services/broadcast'
 import { HolidayService } from './services/holidayService'
 import { ReminderPayloadService } from './services/reminderPayloadService'
 import { ReminderRuleService } from './services/reminderRuleService'
@@ -26,12 +33,13 @@ import { initLogger, logger } from './utils/logger'
 import { holidayJsonPath } from './utils/resources'
 import { setQuitting } from './windows/lifecycle'
 import { createMainWindow, getMainWindow, showMainWindow } from './windows/mainWindow'
-import { ReminderWindowController } from './windows/reminderWindow'
 import { WidgetWindowController } from './windows/widgetWindow'
 
 let db: DB | null = null
 let scheduler: SchedulerService | null = null
 let tray: Tray | null = null
+let petWindowManager: PetWindowManager | null = null
+let petDirector: PetDirector | null = null
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 
@@ -54,6 +62,8 @@ function bootstrap(): void {
   app.on('will-quit', () => {
     globalShortcut.unregisterAll()
     scheduler?.stop()
+    petDirector?.dispose()
+    petWindowManager?.dispose()
     try {
       db?.close()
     } catch {
@@ -120,21 +130,50 @@ function init(): void {
   const summaryRepo = new SummaryRepository(db)
   const settingRepo = new SettingRepository(db)
   const holidayRepo = new HolidayRepository(db)
-  const eventBus = createEventBus()
+  const rawEventBus = createEventBus()
+
+  // 广播包装：业务事件照常广播到窗口，同时把 todo:changed 转给宠物导演。
+  let directorRef: PetDirector | null = null
+  const broadcast: BroadcastFn = (event, payload) => {
+    rawEventBus(event, payload)
+    if (event === 'todo:changed' && directorRef) {
+      directorRef.onTodoChanged(payload as TodoChangedPayload)
+    }
+  }
 
   const holidays = new HolidayService(holidayRepo, settingRepo)
-  const todoService = new TodoService(todoRepo, summaryRepo, eventBus)
+  const todoService = new TodoService(todoRepo, summaryRepo, broadcast)
   const payloadService = new ReminderPayloadService(todoRepo, holidays)
-  const summaryService = new SummaryService(summaryRepo, todoRepo, eventBus)
+  const summaryService = new SummaryService(summaryRepo, todoRepo, broadcast)
   const summaryCopy = new SummaryCopyService(summaryService, (text) => clipboard.writeText(text))
 
   ensureDefaultAutoLaunch(settingRepo)
 
   const reminderRuleService = new ReminderRuleService(settingRepo)
-  const reminderWindow = new ReminderWindowController()
-  const widgetWindow = new WidgetWindowController(settingRepo, eventBus)
+  const widgetWindow = new WidgetWindowController(settingRepo)
 
-  // 桌面组件全局快捷键（可配置）：先注册新键、失败保留旧键；隐藏/宠物态唤出卡片置顶聚焦，卡片态收起回宠物
+  // 宠物子系统装配：状态持久化 → 窗口管理 → 导演（端口复用 TodoRepository/TodoService）
+  const petStateStore = new PetStateStore(settingRepo)
+  const petPackCatalog = new PetPackCatalog()
+  const manager = new PetWindowManager({ store: petStateStore, broadcast })
+  const director = new PetDirector({
+    signals: {
+      listOpen: () => todoRepo.listAll('open'),
+      listOpenBefore: (date) => todoRepo.listOpenBefore(date)
+    },
+    business: {
+      setTodoStatus: (id, completed) => todoService.setStatus({ id, completed }),
+      listOpen: () => todoRepo.listAll('open')
+    },
+    manager,
+    quit: confirmAndQuit,
+    getManifest: (packId) => petPackCatalog.getManifest(packId)
+  })
+  petWindowManager = manager
+  petDirector = director
+  directorRef = director
+
+  // 全局快捷键（复用 widget_shortcut 配置）：语义改为显隐桌面宠物
   const shortcutManager = new WidgetShortcutManager({
     settings: settingRepo,
     register: (accelerator, callback) => {
@@ -151,7 +190,7 @@ function init(): void {
         // 忽略注销失败
       }
     },
-    onTrigger: () => widgetWindow.toggleForm(),
+    onTrigger: () => manager.toggleVisibility(),
     log: logger
   })
   shortcutManager.init()
@@ -161,12 +200,9 @@ function init(): void {
     summaries: summaryService,
     summaryCopy,
     holidays,
-    reminder: {
-      payloads: payloadService,
-      open: () => reminderWindow.open()
-    },
     reminderRules: reminderRuleService,
     widget: widgetWindow,
+    pet: { manager, director },
     getSettings: () => ({
       autoLaunch: getAutoLaunch(),
       remindersEnabled: (settingRepo.get('reminders_enabled') ?? '1') === '1',
@@ -174,7 +210,10 @@ function init(): void {
       dbPath,
       holidayYears: holidays.getCoveredYears(),
       widgetShortcut: shortcutManager.getConfigured(),
-      widgetShortcutRegistered: shortcutManager.isRegistered()
+      widgetShortcutRegistered: shortcutManager.isRegistered(),
+      petPackId: manager.getActivePackId(),
+      petBubbleMode: manager.getBubbleMode(),
+      petPacks: petPackCatalog.listPacks()
     }),
     setAutoLaunch: (enabled) => setAutoLaunch(enabled),
     setRemindersEnabled: (enabled) => {
@@ -182,6 +221,19 @@ function init(): void {
       return { enabled }
     },
     setWidgetShortcut: (accelerator: string) => shortcutManager.apply(accelerator),
+    setPetPack: (packId: string) => {
+      if (!petPackCatalog.hasPack(packId)) {
+        throw new AppError(ERROR_CODES.VALIDATION_001, '未知宠物包')
+      }
+      manager.setActivePack(packId)
+      director.refresh()
+      return { packId }
+    },
+    setPetBubbleMode: (mode) => {
+      manager.setBubbleMode(mode)
+      director.refresh()
+      return { mode }
+    },
     // 设置页已在渲染层二次确认，这里直接退出
     quit: quitNow
   })
@@ -204,7 +256,11 @@ function init(): void {
         })
       }
     },
-    openReminder: () => reminderWindow.open(),
+    getPetVisible: () => manager.isAnyVisible(),
+    togglePetVisible: (visible: boolean) => {
+      if (visible) manager.showAll()
+      else manager.hideAll()
+    },
     getWidgetVisible: () => widgetWindow.getState().visible,
     toggleWidget: (visible: boolean) => {
       if (visible) widgetWindow.show(true)
@@ -218,8 +274,9 @@ function init(): void {
   })
 
   tray = trayHandle?.tray ?? null
-  // 组件显隐变化时同步托盘菜单勾选态
+  // 组件/宠物显隐变化时同步托盘菜单勾选态
   widgetWindow.onVisibilityChange = (visible) => trayHandle?.refreshWidgetVisibility(visible)
+  manager.onVisibilityChange = (visible) => trayHandle?.refreshPetVisibility(visible)
 
   scheduler = new SchedulerService({
     settings: settingRepo,
@@ -228,7 +285,7 @@ function init(): void {
     summaries: summaryService,
     notify: (payload) => {
       notifier.show(payload)
-      reminderWindow.open()
+      director.onReminder(payload)
     },
     onError: (error, phase) => {
       logger.error(`scheduler error: ${phase}`, {
@@ -239,7 +296,10 @@ function init(): void {
   })
   scheduler.start()
 
-  // 恢复桌面组件的上次可见状态（不抢占焦点）
+  // 启动顺序：宠物状态 load/迁移 → 创建宠物窗口并推送初始状态 → 恢复桌面卡片
+  manager.init()
+  director.init()
+  trayHandle?.refreshPetVisibility(manager.isAnyVisible())
   widgetWindow.restoreOnStartup()
 
   if (opened.recovered) {

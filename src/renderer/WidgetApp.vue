@@ -6,15 +6,6 @@
   >
     <header class="widget-top">
       <span class="widget-brand"><span class="widget-dot"></span>今日待办</span>
-      <button
-        class="icon-btn widget-collapse"
-        type="button"
-        title="收起为浮标"
-        aria-label="收起为浮标"
-        @click="collapseToPet"
-      >
-        <AppIcon name="minus" size="sm" />
-      </button>
       <button class="icon-btn widget-add" type="button" title="新增待办" aria-label="新增待办" @click="startAdd">
         <AppIcon name="plus" size="sm" />
       </button>
@@ -383,15 +374,6 @@ async function hideWidget(): Promise<void> {
   menuOpen.value = false
   try {
     await api.setWidgetState({ visible: false })
-  } catch (err) {
-    reportError(err)
-  }
-}
-
-async function collapseToPet(): Promise<void> {
-  menuOpen.value = false
-  try {
-    await api.setForm('pet')
   } catch (err) {
     reportError(err)
   }

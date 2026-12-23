@@ -30,13 +30,11 @@
           <RouterLink class="nav-link" to="/summary"><AppIcon name="calendar-days" /><span>周汇总</span></RouterLink>
           <RouterLink class="nav-link" to="/history"><AppIcon name="archive" /><span>历史周</span></RouterLink>
           <RouterLink class="nav-link" to="/settings"><AppIcon name="settings" /><span>设置</span></RouterLink>
+          <RouterLink class="nav-link" to="/about"><AppIcon name="info" /><span>关于</span></RouterLink>
         </nav>
         <div class="sidebar-foot">
           <span class="local-status"><span class="status-dot"></span>本地工作空间</span>
           <p>数据只留在此设备<br />周五 16:30 自动收口</p>
-          <button type="button" class="reminder-link" @click="openReminder">
-            <AppIcon name="bell" size="sm" />提醒小窗
-          </button>
           <button type="button" class="widget-link" @click="showWidget">
             <AppIcon name="square-check-big" size="sm" />桌面组件
           </button>
@@ -88,14 +86,6 @@ async function toggleMaximize(): Promise<void> {
 async function closeWindow(): Promise<void> {
   try {
     await api.closeWindow()
-  } catch (error) {
-    reportError(error)
-  }
-}
-
-async function openReminder(): Promise<void> {
-  try {
-    await api.openReminder()
   } catch (error) {
     reportError(error)
   }

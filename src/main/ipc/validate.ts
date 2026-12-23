@@ -3,6 +3,8 @@ import { isValidDateString } from '../../shared/dateWeek'
 import type {
   HolidayImportInput,
   HolidayListInput,
+  PetBubbleMode,
+  PetIntentType,
   ReminderRuleInput,
   SummaryNoteInput,
   SummaryWeekInput,
@@ -11,7 +13,6 @@ import type {
   TodoListInput,
   TodoSetStatusInput,
   TodoUpdateInput,
-  WidgetForm,
   WidgetStatePatch
 } from '../../shared/types'
 
@@ -175,12 +176,84 @@ export function validateWidgetState(payload: unknown): WidgetStatePatch {
   return patch
 }
 
-export function validateSetForm(payload: unknown): { form: WidgetForm } {
-  const form = asObject(payload).form
-  if (form !== 'pet' && form !== 'card') {
-    throw new AppError(ERROR_CODES.VALIDATION_001, 'form 必须为 pet/card')
+const PET_INTENT_TYPES: readonly PetIntentType[] = [
+  'left-click',
+  'toggle-todo',
+  'menu-add-pet',
+  'menu-hide-pet',
+  'menu-quit',
+  'menu-placeholder',
+  'dismiss-checklist'
+]
+
+const PET_DRAG_PHASES = ['start', 'move', 'end'] as const
+
+function requireFiniteNumber(obj: Record<string, unknown>, key: string): number {
+  const value = obj[key]
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, `${key} 必须为有限数字`)
   }
-  return { form }
+  return value
+}
+
+export function validatePetSnapshot(payload: unknown): { instanceId: string } {
+  const obj = asObject(payload)
+  return { instanceId: requireString(obj, 'instanceId', 100) }
+}
+
+export function validatePetSetIgnoreMouse(payload: unknown): { instanceId: string; ignore: boolean } {
+  const obj = asObject(payload)
+  return {
+    instanceId: requireString(obj, 'instanceId', 100),
+    ignore: requireBoolean(obj, 'ignore')
+  }
+}
+
+export function validatePetDrag(payload: unknown): {
+  instanceId: string
+  phase: 'start' | 'move' | 'end'
+  screenX: number
+  screenY: number
+} {
+  const obj = asObject(payload)
+  const phase = obj.phase
+  if (typeof phase !== 'string' || !PET_DRAG_PHASES.includes(phase as (typeof PET_DRAG_PHASES)[number])) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'phase 必须为 start/move/end')
+  }
+  return {
+    instanceId: requireString(obj, 'instanceId', 100),
+    phase: phase as 'start' | 'move' | 'end',
+    screenX: requireFiniteNumber(obj, 'screenX'),
+    screenY: requireFiniteNumber(obj, 'screenY')
+  }
+}
+
+export function validatePetIntent(payload: unknown): { instanceId: string; type: PetIntentType; todoId?: string } {
+  const obj = asObject(payload)
+  const type = obj.type
+  if (typeof type !== 'string' || !PET_INTENT_TYPES.includes(type as PetIntentType)) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'type 必须为合法意图类型')
+  }
+  const instanceId = requireString(obj, 'instanceId', 100)
+  const todoId = optionalString(obj, 'todoId')
+  if (type === 'toggle-todo' && !todoId) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'toggle-todo 必须提供 todoId')
+  }
+  return { instanceId, type: type as PetIntentType, ...(todoId !== undefined ? { todoId } : {}) }
+}
+
+export function validatePetPack(payload: unknown): { packId: string } {
+  const packId = requireString(asObject(payload), 'packId', 100).trim()
+  if (!packId) throw new AppError(ERROR_CODES.VALIDATION_001, 'packId 不能为空')
+  return { packId }
+}
+
+export function validatePetBubbleMode(payload: unknown): { mode: PetBubbleMode } {
+  const mode = asObject(payload).mode
+  if (mode !== 'always' && mode !== 'occasional') {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'mode 必须为 always/occasional')
+  }
+  return { mode }
 }
 
 /** 规则保存入参形状校验（业务规则由共享 validateReminderRuleInput 在服务层校验）。 */
