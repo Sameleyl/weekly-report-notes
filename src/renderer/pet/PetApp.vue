@@ -52,8 +52,8 @@ import { loadPack, pickRandomAction, type LoadedPetPack } from './petPackLoader'
 const IDLE_ACTION_INTERVAL_MS = 30000
 /** 贴边时指针移开后延迟收起，避免擦边时来回伸缩。 */
 const DOCK_TUCK_DELAY_MS = 500
-/** 贴边时普通气泡探出展示的时长；提醒气泡由主进程控制，展示到结束。 */
-const DOCK_NOTICE_MS = 6000
+/** 贴边时普通气泡最长探出展示的时长，不短于主进程的气泡时长（逾期 8 秒）；提醒气泡展示到结束。 */
+const DOCK_NOTICE_MS = 8000
 /** 贴边时气泡与窗口边、人物头顶的间距。 */
 const DOCK_OVERLAY_GAP = 8
 
