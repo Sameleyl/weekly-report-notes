@@ -12,11 +12,13 @@ import { PetPackCatalog } from './pet/PetPackCatalog'
 import { PetStateStore } from './pet/PetStateStore'
 import { PetWindowManager } from './pet/PetWindowManager'
 import { PetDirector } from './pet/director/PetDirector'
+import { DailyReportRepository } from './repositories/dailyReportRepository'
 import { HolidayRepository } from './repositories/holidayRepository'
 import { SettingRepository } from './repositories/settingRepository'
 import { SummaryRepository } from './repositories/summaryRepository'
 import { TodoRepository } from './repositories/todoRepository'
 import type { BroadcastFn } from './services/broadcast'
+import { DailyReportService } from './services/dailyReportService'
 import { HolidayService } from './services/holidayService'
 import { ReminderPayloadService } from './services/reminderPayloadService'
 import { ReminderRuleService } from './services/reminderRuleService'
@@ -127,6 +129,7 @@ function init(): void {
 
   const todoRepo = new TodoRepository(db)
   const summaryRepo = new SummaryRepository(db)
+  const dailyReportRepo = new DailyReportRepository(db)
   const settingRepo = new SettingRepository(db)
   const holidayRepo = new HolidayRepository(db)
   const rawEventBus = createEventBus()
@@ -143,8 +146,9 @@ function init(): void {
   const holidays = new HolidayService(holidayRepo, settingRepo)
   const todoService = new TodoService(todoRepo, summaryRepo, broadcast)
   const payloadService = new ReminderPayloadService(todoRepo, holidays)
-  const summaryService = new SummaryService(summaryRepo, todoRepo, broadcast)
-  const summaryCopy = new SummaryCopyService(summaryService, (text) => clipboard.writeText(text), todoRepo)
+  const dailyReportService = new DailyReportService(dailyReportRepo, broadcast)
+  const summaryService = new SummaryService(dailyReportRepo, broadcast)
+  const summaryCopy = new SummaryCopyService(summaryService, (text) => clipboard.writeText(text))
 
   ensureDefaultAutoLaunch(settingRepo)
 
@@ -201,6 +205,7 @@ function init(): void {
     todos: todoService,
     summaries: summaryService,
     summaryCopy,
+    dailyReports: dailyReportService,
     holidays,
     reminderRules: reminderRuleService,
     pet: { manager, director },

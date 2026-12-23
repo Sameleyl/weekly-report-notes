@@ -1,58 +1,52 @@
 import { AppError, ERROR_CODES } from '../../shared/errors'
+import { dayOfWeek } from '../../shared/dateWeek'
 import type { WeeklySummaryDTO } from '../../shared/types'
-import type { TodoRepository } from '../repositories/todoRepository'
-import type { SummaryService } from './summaryService'
 
-const EMPTY_GROUP_TEXT = '（无）'
+const EMPTY_TEXT = '（无）'
+const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
-export interface SummaryCopyOptions {
-  /** 指定某一天时只复制该日的完成/未完成内容。 */
-  date?: string
-  /** todoId → todoDate 映射，用于按日筛选快照项。 */
-  todoDates?: Record<string, string>
+function shortDate(iso: string): string {
+  return `${iso.slice(5, 7)}/${iso.slice(8, 10)}`
 }
 
-/** 纯文本复制格式：按日（或整周）输出完成/未完成，不再包含备注段。 */
+function weekdayLabel(iso: string): string {
+  return WEEKDAY_LABELS[dayOfWeek(iso) % 7]
+}
+
+export interface SummaryCopyOptions {
+  /** 指定某一天时只复制该日的日报内容。 */
+  date?: string
+}
+
+/** 纯文本复制：指定日期输出该日日报；不指定则按日期顺序拼接整周日报。 */
 export function buildSummaryCopyText(summary: WeeklySummaryDTO, options: SummaryCopyOptions = {}): string {
   const date = options.date
-  const todoDates = options.todoDates ?? {}
-  const matchesDay = (todoId: string): boolean => !date || todoDates[todoId] === date
-  const completed = summary.completed.filter((item) => matchesDay(item.todoId))
-  const unfinished = summary.unfinished.filter((item) => matchesDay(item.todoId))
-
-  const lines: string[] = [`【${date ?? '本周'} 已完成】`]
-  if (completed.length === 0) {
-    lines.push(EMPTY_GROUP_TEXT)
-  } else {
-    completed.forEach((item, index) => lines.push(`${index + 1}. ${item.content}`))
+  if (date) {
+    const day = summary.days.find((item) => item.date === date)
+    const content = day?.content?.trim()
+    return content ? content : EMPTY_TEXT
   }
 
-  lines.push('', `【${date ?? '本周'} 未完成】`)
-  if (unfinished.length === 0) {
-    lines.push(EMPTY_GROUP_TEXT)
-  } else {
-    unfinished.forEach((item, index) => lines.push(`${index + 1}. ${item.content}`))
-  }
+  const filled = summary.days.filter((day) => day.content !== null)
+  if (filled.length === 0) return EMPTY_TEXT
+  return filled
+    .map((day) => `【${shortDate(day.date)} ${weekdayLabel(day.date)}】\n${day.content}`)
+    .join('\n\n')
+}
 
-  return lines.join('\n')
+interface WeeklySummaryServiceLike {
+  get(weekStart?: string): WeeklySummaryDTO
 }
 
 export class SummaryCopyService {
   constructor(
-    private readonly summaries: SummaryService,
-    private readonly writeText: (text: string) => void,
-    private readonly todos?: TodoRepository
+    private readonly summaries: WeeklySummaryServiceLike,
+    private readonly writeText: (text: string) => void
   ) {}
 
   copy(weekStart: string, date?: string): { text: string; copied: true } {
     const summary = this.summaries.get(weekStart)
-    if (!summary) throw new AppError(ERROR_CODES.NOT_FOUND_002)
-    let todoDates: Record<string, string> | undefined
-    if (date) {
-      todoDates = {}
-      for (const todo of this.todos?.listAll() ?? []) todoDates[todo.id] = todo.todoDate
-    }
-    const text = buildSummaryCopyText(summary, { date, todoDates })
+    const text = buildSummaryCopyText(summary, { date })
     try {
       this.writeText(text)
     } catch {

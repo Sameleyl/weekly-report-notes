@@ -1,114 +1,27 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AppError } from '../../src/shared/errors'
-import type { SummaryItemDTO, TodoDTO } from '../../src/shared/types'
-import type {
-  NewSummaryItem,
-  SummaryItemRow,
-  SummaryMainRow,
-  SummaryMetaRow,
-  SummaryRepository
-} from '../../src/main/repositories/summaryRepository'
-import type { TodoRepository } from '../../src/main/repositories/todoRepository'
+import type { DailyReportDTO } from '../../src/shared/types'
+import type { DailyReportRepository } from '../../src/main/repositories/dailyReportRepository'
 import { SummaryService } from '../../src/main/services/summaryService'
 
 const NOW = new Date(2024, 0, 10, 10, 0).getTime() // 周三，本周一 2024-01-08
 
-class MockSummaryRepository {
-  mains = new Map<string, SummaryMainRow>()
-  items = new Map<string, SummaryItemRow[]>()
+class MockDailyReportRepository {
+  reports = new Map<string, DailyReportDTO>()
 
-  transaction<T>(fn: () => T): T {
-    return fn()
+  listRange(startDate: string, endDate: string): DailyReportDTO[] {
+    return [...this.reports.values()]
+      .filter((report) => report.date >= startDate && report.date <= endDate)
+      .sort((a, b) => (a.date < b.date ? -1 : 1))
   }
 
-  upsertMain(input: {
-    id: string
-    weekStart: string
-    weekEnd: string
-    generationType: 'auto' | 'manual'
-    now: number
-  }): void {
-    const existing = this.mains.get(input.weekStart)
-    if (existing) {
-      existing.week_end = input.weekEnd
-      existing.generation_type = input.generationType
-      existing.generated_at = input.now
-      existing.updated_at = input.now
-      return
-    }
-    this.mains.set(input.weekStart, {
-      id: input.id,
-      week_start: input.weekStart,
-      week_end: input.weekEnd,
-      note: '',
-      generation_type: input.generationType,
-      generated_at: input.now,
-      updated_at: input.now
-    })
-    this.items.set(input.id, [])
-  }
-
-  getByWeek(weekStart: string): SummaryMainRow | undefined {
-    return this.mains.get(weekStart)
-  }
-
-  getById(id: string): SummaryMainRow | undefined {
-    return [...this.mains.values()].find((row) => row.id === id)
-  }
-
-  listMain(): SummaryMetaRow[] {
-    return [...this.mains.values()].map((row) => {
-      const items = this.items.get(row.id) ?? []
-      return {
-        ...row,
-        completed_count: items.filter((item) => item.status === 'done').length,
-        unfinished_count: items.filter((item) => item.status === 'open').length
-      }
-    })
-  }
-
-  updateNote(weekStart: string, note: string, now: number): number {
-    const row = this.mains.get(weekStart)
-    if (!row) return 0
-    row.note = note
-    row.updated_at = now
-    return 1
-  }
-
-  replaceItems(summaryId: string, items: NewSummaryItem[]): void {
-    this.items.set(
-      summaryId,
-      items.map((item, index) => ({
-        id: `item-${index}`,
-        summary_id: summaryId,
-        todo_id: item.todoId,
-        content: item.content,
-        status: item.status,
-        completed_at: item.completedAt,
-        sort_order: item.sortOrder
-      }))
-    )
-  }
-
-  getItems(summaryId: string): SummaryItemRow[] {
-    return this.items.get(summaryId) ?? []
-  }
-
-  syncItemContentByTodoId(): number {
-    return 0
+  listAll(): DailyReportDTO[] {
+    return [...this.reports.values()].sort((a, b) => (a.date < b.date ? -1 : 1))
   }
 }
 
-function todo(id: string, content: string, status: 'open' | 'done', todoDate: string): TodoDTO {
-  return {
-    id,
-    content,
-    status,
-    todoDate,
-    createdAt: 1,
-    updatedAt: 1,
-    completedAt: status === 'done' ? 2 : null
-  }
+function report(date: string, content: string, updatedAt = 1): DailyReportDTO {
+  return { date, content, createdAt: 1, updatedAt }
 }
 
 function getError(fn: () => unknown): AppError {
@@ -120,74 +33,62 @@ function getError(fn: () => unknown): AppError {
   throw new Error('预期抛出异常，但未抛出')
 }
 
-function setup(initialTodos: TodoDTO[] = []) {
-  const summaryRepo = new MockSummaryRepository()
-  const todos = { listByDateRange: vi.fn(() => initialTodos) } as unknown as TodoRepository
+function setup(initialReports: DailyReportDTO[] = []) {
+  const repo = new MockDailyReportRepository()
+  for (const item of initialReports) repo.reports.set(item.date, item)
   const broadcast = vi.fn()
-  const service = new SummaryService(
-    summaryRepo as unknown as SummaryRepository,
-    todos,
-    broadcast,
-    () => NOW
-  )
-  return { service, summaryRepo, broadcast }
+  const service = new SummaryService(repo as unknown as DailyReportRepository, broadcast, () => NOW)
+  return { service, repo, broadcast }
 }
 
-describe('SummaryService', () => {
+describe('SummaryService（基于每日日报）', () => {
   it('weekStart 必须为周一且不晚于本周一', () => {
     const { service } = setup()
     expect(getError(() => service.generate('2024-01-09', 'manual')).code).toBe('ERR_VALIDATION_001')
     expect(getError(() => service.generate('2024-01-15', 'manual')).code).toBe('ERR_VALIDATION_001')
+    expect(getError(() => service.get('2024-13-01')).code).toBe('ERR_VALIDATION_001')
   })
 
-  it('生成：两组计数正确、广播、空周也可生成', () => {
-    const { service, broadcast } = setup([
-      todo('a', '完成1', 'done', '2024-01-02'),
-      todo('b', '完成2', 'done', '2024-01-03'),
-      todo('c', '未完成', 'open', '2024-01-04'),
-      todo('d', '周六', 'open', '2024-01-06')
+  it('按周一至周五聚合日报，周末与跨周日报不计入', () => {
+    const { service } = setup([
+      report('2024-01-01', '周一日报', 10),
+      report('2024-01-03', '周三日报', 30),
+      report('2024-01-06', '周六日报', 60),
+      report('2024-01-08', '下周一日报', 80)
     ])
-    const summary = service.generate('2024-01-01', 'manual')
-    expect(summary.counts).toEqual({ completed: 2, unfinished: 1 })
-    expect(summary.completed.map((item) => item.content)).toEqual(['完成1', '完成2'])
-    expect(summary.unfinished.map((item) => item.content)).toEqual(['未完成'])
+    const summary = service.get('2024-01-01')
+    expect(summary.days.map((day) => day.date)).toEqual([
+      '2024-01-01',
+      '2024-01-02',
+      '2024-01-03',
+      '2024-01-04',
+      '2024-01-05'
+    ])
+    expect(summary.days.map((day) => day.content)).toEqual(['周一日报', null, '周三日报', null, null])
+    expect(summary.reportCount).toBe(2)
+    expect(summary.updatedAt).toBe(30)
+  })
+
+  it('空周返回全空日报与 0 计数', () => {
+    const { service } = setup()
+    const summary = service.get('2024-01-01')
+    expect(summary.reportCount).toBe(0)
+    expect(summary.days.every((day) => day.content === null)).toBe(true)
+    expect(summary.updatedAt).toBe(0)
+  })
+
+  it('generate 广播刷新事件；list 按周分组倒序并统计日报数', () => {
+    const { service, broadcast } = setup([
+      report('2024-01-01', 'A', 1),
+      report('2024-01-03', 'B', 3),
+      report('2024-01-08', 'C', 8)
+    ])
+    service.generate('2024-01-01', 'manual')
     expect(broadcast).toHaveBeenCalledWith('summary:changed', { weekStart: '2024-01-01' })
 
-    const empty = service.generate('2023-12-25', 'manual')
-    expect(empty.counts).toEqual({ completed: 0, unfinished: 0 })
-  })
-
-  it('同周重复生成：仅一行且保留备注', () => {
-    const { service } = setup([todo('a', '事项', 'open', '2024-01-02')])
-    service.generate('2024-01-01', 'manual')
-    service.updateNote('2024-01-01', '我的备注')
-    const again = service.generate('2024-01-01', 'auto')
-    expect(again.note).toBe('我的备注')
-    expect(again.generationType).toBe('auto')
-    expect(service.list()).toHaveLength(1)
-  })
-
-  it('备注：超长校验、未生成 ERR_NOT_FOUND_002', () => {
-    const { service } = setup()
-    service.generate('2024-01-01', 'manual')
-    expect(getError(() => service.updateNote('2024-01-01', 'x'.repeat(2001))).code).toBe(
-      'ERR_VALIDATION_001'
-    )
-    expect(getError(() => service.updateNote('2023-12-25', 'x')).code).toBe('ERR_NOT_FOUND_002')
-  })
-
-  it('未生成的周 get 返回 null；list 聚合计数', () => {
-    const { service } = setup([todo('a', '完成', 'done', '2024-01-02')])
-    expect(service.get('2023-12-25')).toBeNull()
-    service.generate('2024-01-01', 'manual')
     const list = service.list()
-    expect(list[0]).toMatchObject({
-      weekStart: '2024-01-01',
-      total: 1,
-      completedCount: 1,
-      unfinishedCount: 0
-    })
-    const item: SummaryItemDTO | undefined = service.get('2024-01-01')?.completed[0]
-    expect(item?.content).toBe('完成')
+    expect(list).toHaveLength(2)
+    expect(list[0]).toMatchObject({ weekStart: '2024-01-08', reportCount: 1, updatedAt: 8 })
+    expect(list[1]).toMatchObject({ weekStart: '2024-01-01', reportCount: 2, updatedAt: 3 })
   })
 })

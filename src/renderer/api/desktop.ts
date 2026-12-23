@@ -1,6 +1,9 @@
 import { AppError, type ErrorCode } from '../../shared/errors'
 import type {
   AppEvent,
+  DailyReportGetInput,
+  DailyReportRangeInput,
+  DailyReportSaveInput,
   HolidayImportInput,
   HolidayListInput,
   IpcChannel,
@@ -11,7 +14,6 @@ import type {
   PetIntentType,
   ReminderRuleDTO,
   ReminderRuleInput,
-  SummaryNoteInput,
   SummaryWeekInput,
   TodoCreateInput,
   TodoDeleteInput,
@@ -54,11 +56,13 @@ export const api = {
   setTodoStatus: (input: TodoSetStatusInput) => invoke('todo:setStatus', input),
 
   getSummary: (input: SummaryWeekInput) => invoke('summary:get', input),
-  generateSummary: (input: SummaryWeekInput) => invoke('summary:generateManual', input),
-  updateSummaryNote: (input: SummaryNoteInput) => invoke('summary:updateNote', input),
   listSummaries: () => invoke('summary:list', undefined),
   copySummary: (weekStart: string, date?: string) =>
     invoke('summary:copy', { weekStart, ...(date ? { date } : {}) }),
+
+  getDailyReport: (input: DailyReportGetInput) => invoke('dailyReport:get', input),
+  saveDailyReport: (input: DailyReportSaveInput) => invoke('dailyReport:save', input),
+  listDailyReports: (input: DailyReportRangeInput) => invoke('dailyReport:list', input),
 
   getSettings: () => invoke('settings:get', undefined),
   setAutoLaunch: (enabled: boolean) => invoke('settings:setAutoLaunch', { enabled }),

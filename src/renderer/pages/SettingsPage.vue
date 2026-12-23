@@ -84,8 +84,8 @@
           </div>
           <div class="setting-row">
             <div class="setting-copy">
-              <strong>气泡常驻模式</strong>
-              <span>开启后每次变化都提示；关闭为偶发模式，仅重要变化提示</span>
+              <strong>气泡频繁提示模式</strong>
+              <span>开启后新增/完成待办都会弹出气泡；关闭后仅逾期、提醒等重要变化才提示。气泡会自动消失，不会常驻。</span>
             </div>
             <label class="switch">
               <input
@@ -160,13 +160,13 @@
       <section class="settings-group">
         <div class="settings-group-title">
           <h2>周汇总</h2>
-          <p>固定节奏，形成每周收口。</p>
+          <p>每日日报由自己填写，周报根据历史日报自动汇总。</p>
         </div>
         <div>
           <div class="setting-row">
             <div class="setting-copy">
               <strong>自动生成时间</strong>
-              <span>周一至周五纳入汇总；历史周按快照保存</span>
+              <span>周一至周五的每日日报纳入周汇总；周五自动刷新并归档</span>
             </div>
             <span class="summary-fixed">
               <AppIcon name="calendar-check-2" size="sm" />每周五 16:30

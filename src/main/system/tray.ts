@@ -25,7 +25,7 @@ export function createTray(deps: TrayDeps): TrayHandle | null {
     tray.setToolTip('周报便签')
     const menu = Menu.buildFromTemplate([
       { label: '打开主窗口', click: () => deps.showMain() },
-      { label: '手动生成当周汇总', click: () => deps.generateSummary() },
+      { label: '刷新当周汇总', click: () => deps.generateSummary() },
       {
         label: '显示桌面宠物',
         type: 'checkbox',

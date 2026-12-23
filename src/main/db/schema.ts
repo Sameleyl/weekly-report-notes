@@ -65,6 +65,16 @@ CREATE TABLE IF NOT EXISTS holiday (
 CREATE INDEX IF NOT EXISTS idx_holiday_year ON holiday(year);
 `
 
+// SQLite schema v3：每日日报表（周汇总改为根据历史日报生成）
+export const SCHEMA_V3 = `
+CREATE TABLE IF NOT EXISTS daily_report (
+  report_date TEXT PRIMARY KEY,
+  content TEXT NOT NULL CHECK (length(trim(content)) > 0),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+`
+
 // SQLite schema v2：提醒规则可配置（新增列 + 旧值兼容改写 + fire_times 回填）
 export const SCHEMA_V2 = `
 ALTER TABLE reminder_setting ADD COLUMN fire_times TEXT NOT NULL DEFAULT '[]';

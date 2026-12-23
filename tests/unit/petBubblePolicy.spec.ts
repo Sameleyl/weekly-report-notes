@@ -26,16 +26,7 @@ function assertNoForbidden(text: string): void {
 describe('PetBubblePolicy 文案生成', () => {
   const policy = new PetBubblePolicy()
 
-  it('五项文案类型/优先级/语义正确且不含旧语义', () => {
-    const count = policy.buildTodoCountBubble(3)
-    expect(count.type).toBe('todo-count')
-    expect(count.text).toContain('3')
-    expect(count.priority).toBe(PET_PRIORITY.todoChange)
-
-    const noTodo = policy.buildNoTodoBubble()
-    expect(noTodo.type).toBe('no-todo')
-    expect(noTodo.priority).toBe(PET_PRIORITY.todoChange)
-
+  it('文案类型/优先级/语义正确且不含旧语义', () => {
     const added = policy.buildAddFeedback()
     expect(added.type).toBe('todo-added')
     expect(added.priority).toBe(PET_PRIORITY.todoChange)
@@ -49,7 +40,7 @@ describe('PetBubblePolicy 文案生成', () => {
     expect(overdue.text).toContain('提交周报')
     expect(overdue.priority).toBe(PET_PRIORITY.todoChange)
 
-    for (const bubble of [count, noTodo, added, completed, overdue]) {
+    for (const bubble of [added, completed, overdue]) {
       assertNoForbidden(bubble.text)
     }
   })
@@ -75,59 +66,31 @@ describe('PetBubblePolicy 文案生成', () => {
 })
 
 describe('PetBubblePolicy 决策', () => {
-  it('always 模式按信号选择逾期/数量/无待办', () => {
+  it('常规重算不再常驻有/无待办提示，仅逾期才产出气泡', () => {
     const policy = new PetBubblePolicy()
     const sm = new PetStateMachine()
 
-    const overdue = policy.decide(
-      { reason: 'recompute' },
-      { hasOpen: true, todayOpenCount: 0, earliestOverdue: todo('o1', '逾期待办') },
-      'always',
-      1000,
-      sm
-    )
-    expect(overdue?.type).toBe('overdue')
+    for (const mode of ['always', 'occasional'] as const) {
+      expect(
+        policy.decide(
+          { reason: 'recompute' },
+          { hasOpen: true, todayOpenCount: 2, earliestOverdue: null },
+          mode,
+          1000,
+          sm
+        )
+      ).toBeNull()
+      expect(
+        policy.decide(
+          { reason: 'recompute' },
+          { hasOpen: false, todayOpenCount: 0, earliestOverdue: null },
+          mode,
+          1000,
+          sm
+        )
+      ).toBeNull()
+    }
 
-    const count = policy.decide(
-      { reason: 'recompute' },
-      { hasOpen: true, todayOpenCount: 2, earliestOverdue: null },
-      'always',
-      1000,
-      sm
-    )
-    expect(count?.type).toBe('todo-count')
-
-    const none = policy.decide(
-      { reason: 'recompute' },
-      { hasOpen: false, todayOpenCount: 0, earliestOverdue: null },
-      'always',
-      1000,
-      sm
-    )
-    expect(none?.type).toBe('no-todo')
-  })
-
-  it('occasional 模式常规重算不产出数量/无待办，仅逾期可产出', () => {
-    const policy = new PetBubblePolicy()
-    const sm = new PetStateMachine()
-    expect(
-      policy.decide(
-        { reason: 'recompute' },
-        { hasOpen: true, todayOpenCount: 2, earliestOverdue: null },
-        'occasional',
-        1000,
-        sm
-      )
-    ).toBeNull()
-    expect(
-      policy.decide(
-        { reason: 'recompute' },
-        { hasOpen: false, todayOpenCount: 0, earliestOverdue: null },
-        'occasional',
-        1000,
-        sm
-      )
-    ).toBeNull()
     const overdue = policy.decide(
       { reason: 'recompute' },
       { hasOpen: true, todayOpenCount: 0, earliestOverdue: todo('o1', '逾期待办') },
@@ -136,6 +99,31 @@ describe('PetBubblePolicy 决策', () => {
       sm
     )
     expect(overdue?.type).toBe('overdue')
+  })
+
+  it('always 模式反馈新增/完成，occasional 模式仅保留逾期提示', () => {
+    const always = new PetBubblePolicy()
+    const smAlways = new PetStateMachine()
+    const added = always.decide(
+      { reason: 'create' },
+      { hasOpen: true, todayOpenCount: 1, earliestOverdue: null },
+      'always',
+      1000,
+      smAlways
+    )
+    expect(added?.type).toBe('todo-added')
+
+    const occasional = new PetBubblePolicy()
+    const smOccasional = new PetStateMachine()
+    expect(
+      occasional.decide(
+        { reason: 'create' },
+        { hasOpen: true, todayOpenCount: 1, earliestOverdue: null },
+        'occasional',
+        1000,
+        smOccasional
+      )
+    ).toBeNull()
   })
 
   it('冷却期内同类型拒绝', () => {

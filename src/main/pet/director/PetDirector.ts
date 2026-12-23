@@ -2,6 +2,7 @@ import { AppError, ERROR_CODES } from '../../../shared/errors'
 import { todayLocal } from '../../../shared/dateWeek'
 import { PET_CHECKLIST_LIMIT } from '../../../shared/pet'
 import type {
+  PetBubbleView,
   PetChecklistItem,
   PetChecklistView,
   PetInstanceViewDTO,
@@ -61,6 +62,7 @@ export class PetDirector {
   private bubble: ReturnType<PetBubblePolicy['buildReminderBubble']> | null = null
   private reminderTimer: ReturnType<typeof setTimeout> | null = null
   private celebrateTimer: ReturnType<typeof setTimeout> | null = null
+  private bubbleTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(private readonly deps: PetDirectorDeps) {
     this.stateMachine = deps.stateMachine ?? new PetStateMachine()
@@ -97,6 +99,28 @@ export class PetDirector {
       clearTimeout(this.celebrateTimer)
       this.celebrateTimer = null
     }
+  }
+
+  private clearBubbleTimer(): void {
+    if (this.bubbleTimer) {
+      clearTimeout(this.bubbleTimer)
+      this.bubbleTimer = null
+    }
+  }
+
+  /** 常规气泡短暂展示后自动消失，不常驻桌面。 */
+  private scheduleBubbleClear(bubble: PetBubbleView | null): void {
+    this.clearBubbleTimer()
+    if (!bubble) return
+    const duration = bubble.type === 'overdue' ? PET_COOLDOWN_MS.reminderDuration : PET_COOLDOWN_MS.feedback
+    this.bubbleTimer = setTimeout(() => {
+      this.bubbleTimer = null
+      if (this.stateMachine.isLocked()) return
+      if (!this.bubble || this.bubble.id !== bubble.id) return
+      this.bubble = null
+      this.broadcastAll()
+    }, duration)
+    this.bubbleTimer.unref?.()
   }
 
   private scheduleCelebrateEnd(): void {
@@ -175,6 +199,7 @@ export class PetDirector {
         this.now(),
         this.stateMachine
       )
+      this.scheduleBubbleClear(this.bubble)
     }
     // 待办变化后同步刷新已打开的待办气泡（勾选完成后自动移除该项/清空气泡）
     if (this.checklists.size > 0) {
@@ -191,6 +216,7 @@ export class PetDirector {
     if (!acquired) return
     this.clearCelebrateTimer()
     this.clearReminderTimer()
+    this.clearBubbleTimer()
     this.bubble = this.bubblePolicy.buildReminderBubble(payload)
     this.broadcastAll()
     this.reminderTimer = setTimeout(() => {
@@ -317,5 +343,6 @@ export class PetDirector {
   dispose(): void {
     this.clearReminderTimer()
     this.clearCelebrateTimer()
+    this.clearBubbleTimer()
   }
 }
