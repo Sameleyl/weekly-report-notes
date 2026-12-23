@@ -4,7 +4,7 @@
       <div>
         <p class="eyebrow">历史归档</p>
         <h2>每一周，都有清晰收口</h2>
-        <p>历史汇总保留生成时的完成状态，不被之后的修改带走。</p>
+        <p>周报根据历史每日日报自动汇总，随时可以回看每周内容。</p>
       </div>
       <RouterLink class="btn" to="/summary">
         <AppIcon name="calendar-days" size="sm" />回到本周
@@ -19,9 +19,9 @@
     <EmptyState
       v-else-if="store.state.items.length === 0"
       title="还没有历史周汇总"
-      description="第一次生成汇总后，这里会形成可回看的周档案。"
+      description="写下第一份每日日报后，这里会按周形成可回看的周报档案。"
     >
-      <RouterLink class="btn btn-primary" to="/summary">前往本周汇总</RouterLink>
+      <RouterLink class="btn btn-primary" to="/daily">去写每日日报</RouterLink>
     </EmptyState>
 
     <template v-else>
@@ -42,14 +42,13 @@
             </div>
           </div>
           <div class="history-stats">
-            <span><b>{{ row.completedCount }}</b> 已完成</span>
-            <span><b>{{ row.unfinishedCount }}</b> 未完成</span>
+            <span><b>{{ row.reportCount }}</b> 篇日报</span>
             <span class="tag" :class="{ 'tag-teal': isCurrent(row.weekStart) }">
-              {{ isCurrent(row.weekStart) ? '本周' : '快照' }}
+              {{ isCurrent(row.weekStart) ? '本周' : '已归档' }}
             </span>
           </div>
           <time class="history-time">
-            {{ formatDateTime(row.generatedAt) }}<br />生成 · {{ generationTypeLabel(row.generationType) }}
+            {{ formatDateTime(row.updatedAt) }}<br />最近更新
           </time>
           <span class="history-open">查看<AppIcon name="arrow-up-right" size="sm" /></span>
         </article>
@@ -68,7 +67,7 @@ import { currentWeekStart } from '../../shared/dateWeek'
 import AppIcon from '../components/AppIcon.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { useSummaryHistory } from '../stores/useSummary'
-import { formatDateTime, isoWeekNumber, shortDate, generationTypeLabel } from '../utils/format'
+import { formatDateTime, isoWeekNumber, shortDate } from '../utils/format'
 
 const router = useRouter()
 const store = useSummaryHistory()

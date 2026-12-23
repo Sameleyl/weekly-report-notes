@@ -8,39 +8,18 @@ export function useSummary(initialWeekStart?: string) {
   const state = reactive({
     weekStart: initialWeekStart ?? currentWeekStart(),
     summary: null as WeeklySummaryDTO | null,
-    todoDates: {} as Record<string, string>,
     loading: false,
-    generating: false,
     mondayTip: false
   })
 
   async function load(): Promise<void> {
     state.loading = true
     try {
-      const [summary, allTodos] = await Promise.all([
-        api.getSummary({ weekStart: state.weekStart }),
-        api.listTodos({ filter: 'all' })
-      ])
-      state.summary = summary
-      const dateMap: Record<string, string> = {}
-      for (const todo of allTodos) dateMap[todo.id] = todo.todoDate
-      state.todoDates = dateMap
+      state.summary = await api.getSummary({ weekStart: state.weekStart })
     } catch (error) {
       reportError(error)
     } finally {
       state.loading = false
-    }
-  }
-
-  async function generate(): Promise<void> {
-    state.generating = true
-    try {
-      state.summary = await api.generateSummary({ weekStart: state.weekStart })
-      toast.success('已生成当周汇总')
-    } catch (error) {
-      reportError(error)
-    } finally {
-      state.generating = false
     }
   }
 
@@ -70,7 +49,7 @@ export function useSummary(initialWeekStart?: string) {
   }
 
   let refreshTimer: number | undefined
-  let unsubscribe: (() => void) | undefined
+  const unsubscribes: Array<() => void> = []
 
   function scheduleReload(payload: unknown): void {
     const weekStart = (payload as { weekStart?: string } | null)?.weekStart
@@ -84,15 +63,16 @@ export function useSummary(initialWeekStart?: string) {
   onMounted(() => {
     void load()
     void checkMondayTip()
-    unsubscribe = subscribe('summary:changed', scheduleReload)
+    unsubscribes.push(subscribe('summary:changed', scheduleReload))
+    unsubscribes.push(subscribe('dailyReport:changed', scheduleReload))
   })
 
   onUnmounted(() => {
     if (refreshTimer) window.clearTimeout(refreshTimer)
-    unsubscribe?.()
+    unsubscribes.forEach((off) => off())
   })
 
-  return { state, load, generate, copy, checkMondayTip, setWeekStart }
+  return { state, load, copy, checkMondayTip, setWeekStart }
 }
 
 export function useSummaryHistory() {

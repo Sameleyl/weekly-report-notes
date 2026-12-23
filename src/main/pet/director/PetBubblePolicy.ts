@@ -28,24 +28,6 @@ export class PetBubblePolicy {
     return `bubble-${this.seq}`
   }
 
-  buildTodoCountBubble(todayOpenCount: number): PetBubbleView {
-    return {
-      id: this.nextId(),
-      type: 'todo-count',
-      text: `今日还有 ${todayOpenCount} 项待办未完成`,
-      priority: PET_PRIORITY.todoChange
-    }
-  }
-
-  buildNoTodoBubble(): PetBubbleView {
-    return {
-      id: this.nextId(),
-      type: 'no-todo',
-      text: '今天没有未完成待办，可以休息一下',
-      priority: PET_PRIORITY.todoChange
-    }
-  }
-
   buildAddFeedback(): PetBubbleView {
     return {
       id: this.nextId(),
@@ -94,8 +76,9 @@ export class PetBubblePolicy {
 
   /**
    * 根据事件、信号、模式与冷却决定是否产出气泡；不产出返回 null。
-   * - 提醒锁定/更高优先级状态期间拒绝低优先级气泡；
-   * - occasional 模式的常规重算仅保留逾期提醒，不逐次产出数量提示。
+   * - 常规重算不再常驻「有待办/无待办」数量提示，仅逾期提醒会产出；
+   * - always：新增/完成等变化都反馈；occasional：仅逾期等重要变化提示；
+   * - 提醒锁定/更高优先级状态期间拒绝低优先级气泡。
    */
   decide(
     event: BubbleEvent,
@@ -107,19 +90,11 @@ export class PetBubblePolicy {
     let candidate: PetBubbleView | null = null
 
     if (event.reason === 'create') {
-      candidate = this.buildAddFeedback()
+      if (mode === 'always') candidate = this.buildAddFeedback()
     } else if (event.reason === 'status' && event.completed) {
-      candidate = this.buildCompleteFeedback()
-    } else {
-      if (mode === 'occasional') {
-        candidate = signals.earliestOverdue ? this.buildOverdueBubble(signals.earliestOverdue) : null
-      } else if (signals.earliestOverdue) {
-        candidate = this.buildOverdueBubble(signals.earliestOverdue)
-      } else if (signals.hasOpen && signals.todayOpenCount > 0) {
-        candidate = this.buildTodoCountBubble(signals.todayOpenCount)
-      } else if (!signals.hasOpen) {
-        candidate = this.buildNoTodoBubble()
-      }
+      if (mode === 'always') candidate = this.buildCompleteFeedback()
+    } else if (signals.earliestOverdue) {
+      candidate = this.buildOverdueBubble(signals.earliestOverdue)
     }
 
     if (!candidate) return null
@@ -136,8 +111,6 @@ export class PetBubblePolicy {
   /** 气泡类型数量（供断言禁用旧语义时遍历）。 */
   static readonly BUBBLE_TYPES: readonly BubbleType[] = [
     'reminder',
-    'todo-count',
-    'no-todo',
     'todo-added',
     'todo-completed',
     'overdue'

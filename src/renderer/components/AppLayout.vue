@@ -27,6 +27,7 @@
         <nav class="primary-nav" aria-label="主导航">
           <RouterLink class="nav-link" to="/today"><AppIcon name="square-check-big" /><span>今日</span></RouterLink>
           <RouterLink class="nav-link" to="/todos"><AppIcon name="list-todo" /><span>全部待办</span></RouterLink>
+          <RouterLink class="nav-link" to="/daily"><AppIcon name="pencil" /><span>每日日报</span></RouterLink>
           <RouterLink class="nav-link" to="/summary"><AppIcon name="calendar-days" /><span>周汇总</span></RouterLink>
           <RouterLink class="nav-link" to="/history"><AppIcon name="archive" /><span>历史周</span></RouterLink>
           <RouterLink class="nav-link" to="/settings"><AppIcon name="settings" /><span>设置</span></RouterLink>

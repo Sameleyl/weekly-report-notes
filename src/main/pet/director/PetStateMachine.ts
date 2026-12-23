@@ -21,8 +21,6 @@ const BUBBLE_COOLDOWN_MS: Record<BubbleType, number> = {
   reminder: 0,
   'todo-completed': PET_COOLDOWN_MS.feedback,
   'todo-added': PET_COOLDOWN_MS.feedback,
-  'todo-count': PET_COOLDOWN_MS.todoCount,
-  'no-todo': PET_COOLDOWN_MS.todoCount,
   overdue: PET_COOLDOWN_MS.overdue
 }
 

@@ -1,12 +1,14 @@
 import { AppError, ERROR_CODES } from '../../shared/errors'
 import { isValidDateString } from '../../shared/dateWeek'
 import type {
+  DailyReportGetInput,
+  DailyReportRangeInput,
+  DailyReportSaveInput,
   HolidayImportInput,
   HolidayListInput,
   PetBubbleMode,
   PetIntentType,
   ReminderRuleInput,
-  SummaryNoteInput,
   SummaryWeekInput,
   TodoCreateInput,
   TodoDeleteInput,
@@ -16,7 +18,7 @@ import type {
 } from '../../shared/types'
 
 const MAX_CONTENT_LENGTH = 500
-const MAX_NOTE_LENGTH = 2000
+const MAX_DAILY_REPORT_LENGTH = 5000
 const MAX_JSON_LENGTH = 1024 * 1024
 
 function asObject(payload: unknown): Record<string, unknown> {
@@ -99,13 +101,31 @@ export function validateSummaryWeek(payload: unknown): SummaryWeekInput {
   return { weekStart: optionalDate(asObject(payload), 'weekStart') }
 }
 
-export function validateSummaryUpdateNote(payload: unknown): SummaryNoteInput {
-  const obj = asObject(payload)
-  const weekStart = optionalString(obj, 'weekStart')
-  if (!weekStart || !isValidDateString(weekStart)) {
-    throw new AppError(ERROR_CODES.VALIDATION_001, 'weekStart 必须为合法日期')
+export function validateDailyReportGet(payload: unknown): DailyReportGetInput {
+  const date = optionalString(asObject(payload), 'date')
+  if (!date || !isValidDateString(date)) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'date 必须为合法日期 YYYY-MM-DD')
   }
-  return { weekStart, note: requireString(obj, 'note', MAX_NOTE_LENGTH) }
+  return { date }
+}
+
+export function validateDailyReportSave(payload: unknown): DailyReportSaveInput {
+  const obj = asObject(payload)
+  const date = optionalString(obj, 'date')
+  if (!date || !isValidDateString(date)) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'date 必须为合法日期 YYYY-MM-DD')
+  }
+  return { date, content: requireString(obj, 'content', MAX_DAILY_REPORT_LENGTH) }
+}
+
+export function validateDailyReportList(payload: unknown): DailyReportRangeInput {
+  const obj = asObject(payload)
+  const startDate = optionalString(obj, 'startDate')
+  const endDate = optionalString(obj, 'endDate')
+  if (!startDate || !isValidDateString(startDate) || !endDate || !isValidDateString(endDate)) {
+    throw new AppError(ERROR_CODES.VALIDATION_001, 'startDate/endDate 必须为合法日期 YYYY-MM-DD')
+  }
+  return { startDate, endDate }
 }
 
 export function validateSummaryCopy(payload: unknown): { weekStart: string; date?: string } {

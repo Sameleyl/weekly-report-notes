@@ -13,36 +13,47 @@ export interface TodoDTO {
   completedAt: number | null
 }
 
-export interface SummaryItemDTO {
-  todoId: string
+export interface DailyReportDTO {
+  date: string
   content: string
-  status: TodoStatus
-  completedAt: number | null
-  sortOrder: number
+  createdAt: number
+  updatedAt: number
+}
+
+export interface DailyReportGetInput {
+  date: string
+}
+
+export interface DailyReportSaveInput {
+  date: string
+  content: string
+}
+
+export interface DailyReportRangeInput {
+  startDate: string
+  endDate: string
+}
+
+export interface WeeklySummaryDayDTO {
+  date: string
+  content: string | null
+  updatedAt: number | null
 }
 
 export interface WeeklySummaryDTO {
-  id: string
   weekStart: string
   weekEnd: string
-  note: string
-  generationType: SummaryGenerationType
-  generatedAt: number
+  /** 周一至周五，每天一条日报内容（无日报为 null）。 */
+  days: WeeklySummaryDayDTO[]
+  reportCount: number
   updatedAt: number
-  completed: SummaryItemDTO[]
-  unfinished: SummaryItemDTO[]
-  counts: { completed: number; unfinished: number }
 }
 
 export interface SummaryMetaDTO {
   weekStart: string
   weekEnd: string
-  generatedAt: number
-  generationType: SummaryGenerationType
-  notePreview: string
-  total: number
-  completedCount: number
-  unfinishedCount: number
+  reportCount: number
+  updatedAt: number
 }
 
 export interface ReminderPayloadDTO {
@@ -98,7 +109,7 @@ export type PetSemanticState = 'idle' | 'focus' | 'celebrate' | 'alert' | 'sleep
 export type PetPackStateKey = 'idle' | 'focus' | 'celebrate' | 'alert' | 'sleep'
 
 /** 气泡类型。 */
-export type BubbleType = 'reminder' | 'todo-count' | 'no-todo' | 'todo-added' | 'todo-completed' | 'overdue'
+export type BubbleType = 'reminder' | 'todo-added' | 'todo-completed' | 'overdue'
 
 /** 气泡展示模式：常驻 / 偶发。 */
 export type PetBubbleMode = 'always' | 'occasional'
@@ -238,11 +249,6 @@ export interface SummaryWeekInput {
   weekStart?: string
 }
 
-export interface SummaryNoteInput {
-  weekStart: string
-  note: string
-}
-
 export interface HolidayListInput {
   year: number
 }
@@ -257,11 +263,12 @@ export interface IpcContract {
   'todo:update': { input: TodoUpdateInput; output: TodoDTO }
   'todo:delete': { input: TodoDeleteInput; output: { id: string; deleted: true } }
   'todo:setStatus': { input: TodoSetStatusInput; output: TodoDTO }
-  'summary:get': { input: SummaryWeekInput; output: WeeklySummaryDTO | null }
-  'summary:generateManual': { input: SummaryWeekInput; output: WeeklySummaryDTO }
-  'summary:updateNote': { input: SummaryNoteInput; output: WeeklySummaryDTO }
+  'summary:get': { input: SummaryWeekInput; output: WeeklySummaryDTO }
   'summary:list': { input: undefined; output: SummaryMetaDTO[] }
   'summary:copy': { input: { weekStart: string; date?: string }; output: { text: string; copied: true } }
+  'dailyReport:get': { input: DailyReportGetInput; output: DailyReportDTO | null }
+  'dailyReport:save': { input: DailyReportSaveInput; output: DailyReportDTO | null }
+  'dailyReport:list': { input: DailyReportRangeInput; output: DailyReportDTO[] }
   'settings:get': { input: undefined; output: SettingsDTO }
   'settings:setAutoLaunch': { input: { enabled: boolean }; output: { enabled: boolean; effective: boolean } }
   'settings:setRemindersEnabled': { input: { enabled: boolean }; output: { enabled: boolean } }
@@ -298,10 +305,11 @@ export const IPC_CHANNELS = [
   'todo:delete',
   'todo:setStatus',
   'summary:get',
-  'summary:generateManual',
-  'summary:updateNote',
   'summary:list',
   'summary:copy',
+  'dailyReport:get',
+  'dailyReport:save',
+  'dailyReport:list',
   'settings:get',
   'settings:setAutoLaunch',
   'settings:setRemindersEnabled',
@@ -332,7 +340,12 @@ export interface SummaryChangedPayload {
   weekStart: string
 }
 
-export const APP_EVENTS = ['todo:changed', 'summary:changed', 'pet:state-changed'] as const
+export const APP_EVENTS = [
+  'todo:changed',
+  'summary:changed',
+  'dailyReport:changed',
+  'pet:state-changed'
+] as const
 export type AppEvent = (typeof APP_EVENTS)[number]
 
 export interface DesktopApi {
