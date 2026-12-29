@@ -2,9 +2,8 @@
   <section>
     <div class="page-intro">
       <div>
-        <p class="eyebrow">今日速记</p>
-        <h2>把今天，收进一张清单</h2>
-        <p>先记录下来，再逐项完成。无需为任务设计复杂属性。</p>
+        <h2>今日</h2>
+        <p>今天的待办与完成记录</p>
       </div>
       <div class="date-lockup">
         <strong>{{ shortDate(store.state.date) }}</strong>
@@ -14,7 +13,7 @@
 
     <div class="today-grid">
       <section aria-label="今日待办">
-        <TodoInput show-date :date="store.state.date" @submit="onCreate" />
+        <TodoInput show-date :date="store.state.date" button-text="添加" placeholder="添加一条待办…" @submit="onCreate" />
 
         <div v-if="store.state.loading" class="skeleton-list" aria-busy="true">
           <div class="skeleton-row"><span class="skeleton-dot"></span><span class="skeleton-line"></span></div>
@@ -24,7 +23,7 @@
         <template v-else>
           <div class="section-heading">
             <h2>未完成 · {{ openItems.length }}</h2>
-            <span>共 {{ store.state.items.length }} 项 · 今天还剩 {{ openItems.length }} 项</span>
+            <span>{{ openItems.length }} 项待完成</span>
           </div>
           <div class="todo-list">
             <TodoItem
@@ -45,7 +44,7 @@
 
           <div class="section-heading" style="margin-top: 26px">
             <h2>已完成 · {{ doneItems.length }}</h2>
-            <span>勾选后会移入这里</span>
+            <span>今日</span>
           </div>
           <div class="todo-list">
             <TodoItem
@@ -69,22 +68,22 @@
       <aside class="today-aside" aria-label="本周概览">
         <section class="aside-section">
           <p class="aside-kicker">本周进度</p>
-          <h3>本周已完成 {{ weekStats.done }} 项</h3>
+          <div class="weekly-stat"><strong>{{ weekStats.done }}</strong><span>/ {{ weekStats.total }} 项已完成</span></div>
           <div class="progress-track" :aria-label="`本周完成比例 ${progress}%`">
             <div class="progress-value" :style="{ width: `${progress}%` }"></div>
           </div>
-          <p>{{ Math.max(weekStats.total - weekStats.done, 0) }} 项仍在清单里。周汇总会自动汇入周一至周五的记录。</p>
+          <div class="weekly-stat-caption"><span>完成率</span><span>{{ progress }}%</span></div>
+          <div class="aside-divider"></div>
           <RouterLink class="text-link" to="/summary">
             查看本周汇总<AppIcon name="arrow-up-right" size="sm" />
           </RouterLink>
         </section>
         <section class="aside-section">
-          <p class="aside-kicker">工作日节奏</p>
-          <h3>只关注工作日</h3>
+          <p class="aside-kicker">工作日</p>
           <div class="week-mini">
-            <span v-for="day in weekDays" :key="day.date" :class="{ 'is-today': day.isToday }">{{ day.label }}</span>
+            <span v-for="day in weekDays" :key="day.date" :class="{ 'is-today': day.isToday }"><small>{{ day.label }}</small><b>{{ Number(day.date.slice(8)) }}</b><i></i></span>
           </div>
-          <p>下一次汇总：周五 16:30。节假日顺延由主进程判断。</p>
+          <p>下一次汇总：周五 16:30<br />节假日自动顺延</p>
           <RouterLink class="text-link" to="/settings">
             <AppIcon name="bell" size="sm" />调整提醒
           </RouterLink>

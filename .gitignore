@@ -31,3 +31,6 @@ openspec/
 AGENTS.md
 CLAUDE.md
 project-profile.yaml
+
+# Pinned open fonts are downloaded and verified at build time.
+src/renderer/assets/fonts/*.ttf

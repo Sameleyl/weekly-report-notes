@@ -1,5 +1,5 @@
 <template>
-  <form class="composer" novalidate @submit.prevent="submit">
+  <form class="composer" :class="{ 'composer-compact': !dateEditable }" novalidate @submit.prevent="submit">
     <div class="composer-main">
       <span class="composer-plus"><AppIcon name="plus" /></span>
       <input

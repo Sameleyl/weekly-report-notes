@@ -33,6 +33,23 @@
 
     <section class="settings-group">
       <div class="settings-group-title">
+        <h2>本地字体与授权</h2>
+        <p>主程序采用两款开放字体，字体文件及许可随应用提供。</p>
+      </div>
+      <details class="font-license">
+        <summary>霞鹜文楷 1.530 · SIL OFL 1.1</summary>
+        <p>用于菜单、大标题与数值强调。来源：lxgw/LxgwWenKai。</p>
+        <pre>{{ wenKaiLicense }}</pre>
+      </details>
+      <details class="font-license">
+        <summary>朱雀仿宋 0.212 预览版 · SIL OFL 1.1</summary>
+        <p>用于待办、日报、周报及其他正文。来源：TrionesType/zhuque。</p>
+        <pre>{{ zhuqueLicense }}</pre>
+      </details>
+    </section>
+
+    <section class="settings-group">
+      <div class="settings-group-title">
         <h2>许可与离线说明</h2>
         <p>本页为静态内容，离线可见，不发起任何网络请求。</p>
       </div>
@@ -55,3 +72,8 @@
 </template>
 
 <script setup lang="ts"></script>
+
+<script setup lang="ts">
+import wenKaiLicense from '../assets/fonts/LXGW-WenKai-OFL.txt?raw'
+import zhuqueLicense from '../assets/fonts/Zhuque-Fangsong-OFL.txt?raw'
+</script>

@@ -1,7 +1,7 @@
 <template>
   <div class="window-root">
     <div class="window-titlebar" @dblclick="toggleMaximize">
-      <span class="window-title">周报便签</span>
+      <span class="window-title"><AppIcon name="square-check-big" size="sm" />周报便签</span>
       <div class="window-controls" @dblclick.stop>
         <button type="button" aria-label="最小化" title="最小化" @click.stop="minimize">
           <AppIcon name="minus" size="sm" />
@@ -18,31 +18,33 @@
     <div class="app-shell">
       <aside class="sidebar">
         <a class="brand" href="#/today" aria-label="周报便签首页">
-          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-mark" aria-hidden="true"><AppIcon name="square-check-big" /></span>
           <span>
             <span class="brand-name">周报便签</span>
             <span class="brand-sub">Weekly notes</span>
           </span>
         </a>
         <nav class="primary-nav" aria-label="主导航">
+          <span class="nav-section-label">工作空间</span>
           <RouterLink class="nav-link" to="/today"><AppIcon name="square-check-big" /><span>今日</span></RouterLink>
           <RouterLink class="nav-link" to="/todos"><AppIcon name="list-todo" /><span>全部待办</span></RouterLink>
           <RouterLink class="nav-link" to="/daily"><AppIcon name="pencil" /><span>每日日报</span></RouterLink>
           <RouterLink class="nav-link" to="/summary"><AppIcon name="calendar-days" /><span>周汇总</span></RouterLink>
           <RouterLink class="nav-link" to="/history"><AppIcon name="archive" /><span>历史周</span></RouterLink>
+          <span class="nav-section-label nav-section-secondary">应用</span>
           <RouterLink class="nav-link" to="/settings"><AppIcon name="settings" /><span>设置</span></RouterLink>
           <RouterLink class="nav-link" to="/about"><AppIcon name="info" /><span>关于</span></RouterLink>
         </nav>
         <div class="sidebar-foot">
           <span class="local-status"><span class="status-dot"></span>本地工作空间</span>
-          <p>数据只留在此设备<br />周五 16:30 自动收口</p>
+          <p>数据仅保存在此设备</p>
         </div>
       </aside>
       <div class="workspace">
         <header class="topbar">
-          <div>
-            <p class="eyebrow">个人工作空间</p>
-            <h1>{{ title }}</h1>
+          <div class="breadcrumbs" aria-label="当前位置">
+            <span>工作空间</span><span class="breadcrumb-separator" aria-hidden="true">›</span>
+            <span class="current-page">{{ title }}</span>
           </div>
           <div class="top-actions">
             <span class="top-badge"><span class="status-dot"></span>本地 · 离线</span>

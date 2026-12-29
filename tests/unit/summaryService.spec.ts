@@ -3,6 +3,8 @@ import type { AppError } from '../../src/shared/errors'
 import type { DailyReportDTO } from '../../src/shared/types'
 import type { DailyReportRepository } from '../../src/main/repositories/dailyReportRepository'
 import { SummaryService } from '../../src/main/services/summaryService'
+import { planTick } from '../../src/main/services/schedulerLogic'
+import bundledHolidays from '../../resources/holidays/holidays.json'
 
 const NOW = new Date(2024, 0, 10, 10, 0).getTime() // 周三，本周一 2024-01-08
 
@@ -75,6 +77,24 @@ describe('SummaryService（基于每日日报）', () => {
     expect(summary.reportCount).toBe(0)
     expect(summary.days.every((day) => day.content === null)).toBe(true)
     expect(summary.updatedAt).toBe(0)
+  })
+
+  it('元旦周五跳过定时刷新，已保存的跨年周日报仍在历史汇总中', () => {
+    const holidayDates = new Set(bundledHolidays.years.flatMap((year) => year.days.map((day) => day.date)))
+    const slot = { id: 'summary_fri_1630', kind: 'summary' as const, fireTimes: ['16:30'],
+      weekdays: [5], startTime: '00:00', endTime: '23:59', enabled: true }
+    const tick = (now: Date, date: string) => planTick({
+      now, slots: [slot], isHoliday: holidayDates.has(date), remindersEnabled: true, hasFired: () => false
+    })
+    expect(holidayDates.has('2027-01-01')).toBe(true)
+    expect(tick(new Date(2027, 0, 1, 16, 30), '2027-01-01').fireSummary).toBe(false)
+    expect(tick(new Date(2027, 0, 8, 16, 30), '2027-01-08').fireSummary).toBe(true)
+
+    const { service, broadcast } = setup([report('2026-12-31', '合成跨年测试日报', 10)])
+    expect(service.list()[0]).toMatchObject({ weekStart: '2026-12-28', reportCount: 1 })
+    expect(service.get('2026-12-28').days.find((day) => day.date === '2026-12-31')?.content)
+      .toBe('合成跨年测试日报')
+    expect(broadcast).not.toHaveBeenCalled()
   })
 
   it('generate 广播刷新事件；list 按周分组倒序并统计日报数', () => {

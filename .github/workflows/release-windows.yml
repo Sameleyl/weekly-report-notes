@@ -1,0 +1,62 @@
+name: Windows release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'release-notes/v0.1.7.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check release version
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          if (-not (Test-Path "release-notes/v$version.md")) {
+            throw "Missing release notes for v$version"
+          }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build Windows x64 NSIS installer
+        run: npm run build:win -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify installer and SQLite native module
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $files = @(Get-ChildItem dist -Filter "*-Setup-$version.exe" -File)
+          if ($files.Count -ne 1 -or $files[0].Length -lt 1MB) {
+            throw "Expected one nonempty x64 installer"
+          }
+          $native = Get-ChildItem dist/win-unpacked/resources -Filter win32-x64.node -Recurse
+          if (-not $native) { throw "Packaged SQLite native module missing" }
+          $bytes = [IO.File]::ReadAllBytes($native[0].FullName)
+          if ($bytes[0] -ne 77 -or $bytes[1] -ne 90) { throw "SQLite module is not a Windows PE binary" }
+          $hash = (Get-FileHash $files[0].FullName -Algorithm SHA256).Hash.ToLower()
+          $asset = "weekly-report-notes-Setup-$version-x64.exe"
+          Copy-Item -LiteralPath $files[0].FullName -Destination "dist/$asset"
+          "$hash  $asset" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+      - name: Publish release and installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = node -p "require('./package.json').version"
+          $tag = "v$version"
+          gh release create $tag "dist/weekly-report-notes-Setup-$version-x64.exe" dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title "周报便签 $tag" --notes-file "release-notes/$tag.md"
+          if ($LASTEXITCODE -ne 0) { throw "GitHub release publication failed" }

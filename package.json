@@ -1,6 +1,6 @@
 {
   "name": "weekly-report-notes",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "周报便签：单机 Windows 桌面待办便签与工作日提醒",
   "main": "out/main/index.js",
   "author": "weekly-report-notes",
@@ -14,7 +14,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:icon": "electron scripts/build-icon.mjs",
-    "fetch:holidays": "node scripts/fetch-holidays.mjs"
+    "fetch:holidays": "node scripts/fetch-holidays.mjs",
+    "fonts:prepare": "node scripts/ensure-fonts.mjs",
+    "predev": "npm run fonts:prepare",
+    "prebuild": "npm run fonts:prepare",
+    "prebuild:win": "npm run fonts:prepare"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

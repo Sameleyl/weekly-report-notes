@@ -2,8 +2,7 @@
   <section>
     <div class="page-intro">
       <div>
-        <p class="eyebrow">本地待办档案</p>
-        <h2>每一条记录，都有归处</h2>
+        <h2>全部待办</h2>
         <p>按创建时间、完成状态回看；补记时可以指定所属日期。</p>
       </div>
       <span class="tag tag-teal">{{ store.state.items.length }} 条当前结果</span>

@@ -2,9 +2,8 @@
   <section>
     <div class="page-intro">
       <div>
-        <p class="eyebrow">每日日报</p>
-        <h2>把今天的工作，写成一份日报</h2>
-        <p>可参考当日待办自行整理；保存后会自动归入对应周的周汇总。</p>
+        <h2>每日日报</h2>
+        <p>记录当天的工作进展，保存后归入周汇总。</p>
       </div>
       <div class="date-lockup">
         <strong>{{ shortDate(selectedDate) }}</strong>
