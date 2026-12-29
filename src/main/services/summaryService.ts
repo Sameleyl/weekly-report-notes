@@ -11,6 +11,7 @@ import {
   weekStartOf
 } from '../../shared/dateWeek'
 import type {
+  AgentWorkLogDTO,
   DailyReportDTO,
   SummaryGenerationType,
   SummaryMetaDTO,
@@ -18,6 +19,7 @@ import type {
   WeeklySummaryDTO,
   WeeklySummaryDayDTO
 } from '../../shared/types'
+import type { AgentWorkRepository } from '../repositories/agentWorkRepository'
 import type { DailyReportRepository } from '../repositories/dailyReportRepository'
 import type { TodoRepository } from '../repositories/todoRepository'
 import type { BroadcastFn } from './broadcast'
@@ -37,7 +39,7 @@ function hasCompletion(todo: TodoDTO): todo is CompletedTodoDTO {
   return todo.status === 'done' && todo.completedAt !== null
 }
 
-function collectDays(reports: DailyReportDTO[], todos: TodoDTO[]): Map<string, WeeklySummaryDayDTO> {
+function collectDays(reports: DailyReportDTO[], todos: TodoDTO[], logs: AgentWorkLogDTO[] = []): Map<string, WeeklySummaryDayDTO> {
   const days = new Map<string, WeeklySummaryDayDTO>()
   for (const report of reports) {
     if (!report.content.trim() || isWeekend(report.date)) continue
@@ -61,6 +63,22 @@ function collectDays(reports: DailyReportDTO[], todos: TodoDTO[]): Map<string, W
       updatedAt: items.reduce((max, item) => Math.max(max, item.updatedAt), 0)
     })
   }
+  const logsByDate = new Map<string, AgentWorkLogDTO[]>()
+  for (const log of logs) {
+    if (isWeekend(log.date) || days.get(log.date)?.source === 'manual') continue
+    const bucket = logsByDate.get(log.date) ?? []
+    bucket.push(log)
+    logsByDate.set(log.date, bucket)
+  }
+  for (const [date, entries] of logsByDate) {
+    const previous = days.get(date)
+    const agentText = ['Agent 工作记录：', ...entries.map((entry, index) => `${index + 1}. [${entry.project} · ${entry.source}] ${entry.content}`)].join('\n')
+    days.set(date, {
+      date, source: 'auto',
+      content: [previous?.content, agentText].filter(Boolean).join('\n\n'),
+      updatedAt: Math.max(previous?.updatedAt ?? 0, ...entries.map((entry) => entry.createdAt))
+    })
+  }
   return days
 }
 
@@ -70,7 +88,8 @@ export class SummaryService {
     private readonly reports: DailyReportRepository,
     private readonly todos: CompletedTodoSource,
     private readonly broadcast: BroadcastFn,
-    private readonly clock: () => number = Date.now
+    private readonly clock: () => number = Date.now,
+    private readonly agentLogs?: Pick<AgentWorkRepository, 'listRange' | 'listAll'>
   ) {}
 
   /**
@@ -93,7 +112,7 @@ export class SummaryService {
 
   list(): SummaryMetaDTO[] {
     const weeks = new Map<string, SummaryMetaDTO>()
-    for (const day of collectDays(this.reports.listAll(), this.todos.listAll('done')).values()) {
+    for (const day of collectDays(this.reports.listAll(), this.todos.listAll('done'), this.agentLogs?.listAll()).values()) {
       const weekStart = weekStartOf(day.date)
       const week = weeks.get(weekStart)
       if (week) {
@@ -123,7 +142,7 @@ export class SummaryService {
     const weekEnd = weekEndOf(weekStart)
     const reports = this.reports.listRange(weekStart, weekEnd)
     const todos = this.todos.listCompletedBetween(localDayStart(weekStart), localDayStart(addDays(weekEnd, 1)))
-    const byDate = collectDays(reports, todos)
+    const byDate = collectDays(reports, todos, this.agentLogs?.listRange(weekStart, weekEnd))
     const days = Array.from({ length: WEEK_DAY_COUNT }, (_, index): WeeklySummaryDayDTO => {
       const date = addDays(weekStart, index)
       return byDate.get(date) ?? { date, source: null, content: null, updatedAt: null }

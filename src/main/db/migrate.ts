@@ -1,7 +1,7 @@
 import type { DB } from './index'
-import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3 } from './schema'
+import { SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4 } from './schema'
 
-const MIGRATIONS: string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3]
+const MIGRATIONS: string[] = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3, SCHEMA_V4]
 
 function hasTable(db: DB, table: string): boolean {
   const row = db

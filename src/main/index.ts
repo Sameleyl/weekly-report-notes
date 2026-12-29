@@ -8,6 +8,10 @@ import { importBuiltinHolidays } from './db/importHolidays'
 import { migrate } from './db/migrate'
 import { seed } from './db/seed'
 import { registerIpc } from './ipc/register'
+import { registerAgentWorkChannels } from './ipc/channels/agentWork'
+import { LocalMcpServer } from './mcp/localMcp'
+import { AgentWorkRepository } from './repositories/agentWorkRepository'
+import { AgentWorkService } from './services/agentWorkService'
 import { PetPackCatalog } from './pet/PetPackCatalog'
 import { PetStateStore } from './pet/PetStateStore'
 import { PetWindowManager } from './pet/PetWindowManager'
@@ -37,6 +41,7 @@ import { setQuitting } from './windows/lifecycle'
 import { createMainWindow, getMainWindow, showMainWindow } from './windows/mainWindow'
 
 let db: DB | null = null
+let localMcp: LocalMcpServer | null = null
 let scheduler: SchedulerService | null = null
 let tray: Tray | null = null
 let petWindowManager: PetWindowManager | null = null
@@ -63,6 +68,7 @@ function bootstrap(): void {
   app.on('will-quit', () => {
     globalShortcut.unregisterAll()
     scheduler?.stop()
+    localMcp?.stop()
     petDirector?.dispose()
     petWindowManager?.dispose()
     try {
@@ -147,7 +153,12 @@ function init(): void {
   const todoService = new TodoService(todoRepo, summaryRepo, broadcast)
   const payloadService = new ReminderPayloadService(todoRepo, holidays)
   const dailyReportService = new DailyReportService(dailyReportRepo, broadcast)
-  const summaryService = new SummaryService(dailyReportRepo, todoRepo, broadcast)
+  const agentWorkRepo = new AgentWorkRepository(db)
+  const agentWork = new AgentWorkService(agentWorkRepo, todoRepo, broadcast)
+  localMcp = new LocalMcpServer(settingRepo, agentWork, app.getVersion())
+  registerAgentWorkChannels(agentWork, localMcp, (text) => clipboard.writeText(text))
+  localMcp.start()
+  const summaryService = new SummaryService(dailyReportRepo, todoRepo, broadcast, Date.now, agentWorkRepo)
   const summaryCopy = new SummaryCopyService(summaryService, (text) => clipboard.writeText(text))
 
   ensureDefaultAutoLaunch(settingRepo)

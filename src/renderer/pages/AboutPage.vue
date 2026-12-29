@@ -63,7 +63,7 @@
         <div class="setting-row">
           <div class="setting-copy">
             <strong>隐私与数据</strong>
-            <span>待办、提醒、汇总与宠物偏好全部保存在本机 SQLite，不上传、不联网。</span>
+            <span>待办、提醒、汇总、Agent 工作记录与宠物偏好保存在本机 SQLite；可选 MCP 仅在本机监听。</span>
           </div>
         </div>
       </div>

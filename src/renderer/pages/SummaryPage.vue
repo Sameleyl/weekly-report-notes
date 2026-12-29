@@ -1,7 +1,7 @@
 <template>
   <section>
     <div v-if="store.state.mondayTip" class="banner">
-      <span>上周暂无日报。保存手写日报，或完成待办后，周汇总会自动更新。</span>
+      <span>上周暂无日报。保存手写日报、完成待办或提交 Agent 记录后，周汇总会自动更新。</span>
       <button class="btn btn-quiet" type="button" @click="store.state.mondayTip = false">知道了</button>
     </div>
 
@@ -34,7 +34,7 @@
           <h2>{{ shortDate(selectedDay) }} {{ weekdayLabel(selectedDay) }}</h2>
           <p>
             {{ shortDate(store.state.summary.weekStart) }} — {{ shortDate(weekEnd) }} ·
-            本周共 {{ store.state.summary.reportCount }} 篇日报 · 手写优先，未写则使用当天完成的待办
+            本周共 {{ store.state.summary.reportCount }} 篇日报 · 手写优先，未写则使用当天完成的待办及 Agent 记录
           </p>
         </div>
         <div class="generated-stamp">
@@ -81,7 +81,7 @@
             <article v-if="selectedReport?.content" class="daily-report-body">{{ selectedReport.content }}</article>
             <div v-else class="inline-empty">
               <strong>这一天还没有日报</strong>
-              <span>这一天没有已保存的日报，也没有已完成的待办。</span>
+              <span>这一天没有已保存的日报、已完成的待办或 Agent 记录。</span>
             </div>
           </section>
 

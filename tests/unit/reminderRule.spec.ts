@@ -161,10 +161,10 @@ describe('共享提醒规则校验与解析', () => {
 })
 
 describe('schema v2 迁移、seed 与 SettingRepository', () => {
-  it('全新库 v1→v3：列齐全、schema_version=3、seed 默认三行正确', () => {
+  it('全新库 v1→v4：列齐全、schema_version=4、seed 默认三行正确', () => {
     const db = memoryDb()
     migrate(db)
-    expect(new SettingRepository(db).get('schema_version')).toBe('3')
+    expect(new SettingRepository(db).get('schema_version')).toBe('4')
 
     const columns = (db.prepare('PRAGMA table_info(reminder_setting)').all() as { name: string }[]).map(
       (col) => col.name
@@ -251,7 +251,7 @@ describe('schema v2 迁移、seed 与 SettingRepository', () => {
 
     migrate(db)
     const repo = new SettingRepository(db)
-    expect(repo.get('schema_version')).toBe('3')
+    expect(repo.get('schema_version')).toBe('4')
     expect(repo.getReminderSetting('reminder_1130')).toMatchObject({
       weekday_scope: '1,2,3,4,5',
       fire_times: '["11:30"]',
@@ -275,7 +275,7 @@ describe('schema v2 迁移、seed 与 SettingRepository', () => {
 
     // 重复启动不重复迁移、不报错
     expect(() => migrate(db)).not.toThrow()
-    expect(repo.get('schema_version')).toBe('3')
+    expect(repo.get('schema_version')).toBe('4')
     expect(repo.listReminderSettings()).toHaveLength(5)
   })
 

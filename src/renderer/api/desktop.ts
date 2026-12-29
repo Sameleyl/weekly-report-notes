@@ -64,6 +64,13 @@ export const api = {
   saveDailyReport: (input: DailyReportSaveInput) => invoke('dailyReport:save', input),
   listDailyReports: (input: DailyReportRangeInput) => invoke('dailyReport:list', input),
 
+  getAgentContext: (date: string) => invoke('agentWork:context', { date }),
+  removeAgentLog: (date: string, id: string) => invoke('agentWork:remove', { date, id }),
+  getMcpStatus: () => invoke('mcp:getStatus', undefined),
+  setMcpEnabled: (enabled: boolean) => invoke('mcp:setEnabled', { enabled }),
+  rotateMcpToken: () => invoke('mcp:rotateToken', undefined),
+  copyMcpConfig: (client: 'claude' | 'trae') => invoke('mcp:copyConfig', { client }),
+
   getSettings: () => invoke('settings:get', undefined),
   setAutoLaunch: (enabled: boolean) => invoke('settings:setAutoLaunch', { enabled }),
   setRemindersEnabled: (enabled: boolean) => invoke('settings:setRemindersEnabled', { enabled }),

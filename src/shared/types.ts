@@ -13,6 +13,34 @@ export interface TodoDTO {
   completedAt: number | null
 }
 
+export interface AgentWorkLogDTO {
+  id: string
+  date: string
+  source: string
+  project: string
+  content: string
+  createdAt: number
+}
+export interface AgentDailyDraftDTO {
+  date: string
+  content: string
+  revision: string
+  updatedAt: number
+}
+export interface AgentDailyContextDTO {
+  date: string
+  logs: AgentWorkLogDTO[]
+  completedTodos: Array<{ id: string; content: string; completedAt: number | null }>
+  revision: string
+  draft: AgentDailyDraftDTO | null
+  draftStale: boolean
+}
+export interface LocalMcpStatusDTO {
+  enabled: boolean
+  listening: boolean
+  url: string
+  error: string | null
+}
 export interface DailyReportDTO {
   date: string
   content: string
@@ -36,7 +64,7 @@ export interface DailyReportRangeInput {
 
 export interface WeeklySummaryDayDTO {
   date: string
-  /** 自动日报由已完成待办派生，不保存为手写日报。 */
+  /** 自动日报由已完成待办和 Agent 工作记录派生，不保存为手写日报。 */
   source: 'manual' | 'auto' | null
   content: string | null
   updatedAt: number | null
@@ -289,6 +317,12 @@ export interface IpcContract {
   'dailyReport:get': { input: DailyReportGetInput; output: DailyReportDTO | null }
   'dailyReport:save': { input: DailyReportSaveInput; output: DailyReportDTO | null }
   'dailyReport:list': { input: DailyReportRangeInput; output: DailyReportDTO[] }
+  'agentWork:context': { input: { date: string }; output: AgentDailyContextDTO }
+  'agentWork:remove': { input: { date: string; id: string }; output: { removed: boolean } }
+  'mcp:getStatus': { input: undefined; output: LocalMcpStatusDTO }
+  'mcp:setEnabled': { input: { enabled: boolean }; output: LocalMcpStatusDTO }
+  'mcp:rotateToken': { input: undefined; output: LocalMcpStatusDTO }
+  'mcp:copyConfig': { input: { client: 'claude' | 'trae' }; output: { copied: true } }
   'settings:get': { input: undefined; output: SettingsDTO }
   'settings:setAutoLaunch': { input: { enabled: boolean }; output: { enabled: boolean; effective: boolean } }
   'settings:setRemindersEnabled': { input: { enabled: boolean }; output: { enabled: boolean } }
@@ -330,6 +364,12 @@ export const IPC_CHANNELS = [
   'dailyReport:get',
   'dailyReport:save',
   'dailyReport:list',
+  'agentWork:context',
+  'agentWork:remove',
+  'mcp:getStatus',
+  'mcp:setEnabled',
+  'mcp:rotateToken',
+  'mcp:copyConfig',
   'settings:get',
   'settings:setAutoLaunch',
   'settings:setRemindersEnabled',

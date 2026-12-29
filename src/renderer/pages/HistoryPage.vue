@@ -4,7 +4,7 @@
       <div>
         <p class="eyebrow">历史归档</p>
         <h2>每一周，都有清晰收口</h2>
-        <p>手写日报与待办自动生成的日报按周汇总，随时可以回看。</p>
+        <p>手写日报与待办、Agent 记录自动生成的日报按周汇总，随时可以回看。</p>
       </div>
       <RouterLink class="btn" to="/summary">
         <AppIcon name="calendar-days" size="sm" />回到本周
@@ -19,7 +19,7 @@
     <EmptyState
       v-else-if="store.state.items.length === 0"
       title="还没有历史周汇总"
-      description="保存日报或完成工作日的待办后，即可回看对应周汇总。"
+      description="保存日报、完成工作日的待办或提交 Agent 记录后，即可回看对应周汇总。"
     >
       <RouterLink class="btn btn-primary" to="/daily">去写每日日报</RouterLink>
     </EmptyState>
@@ -55,7 +55,7 @@
       </div>
       <div class="note-actions">
         <span class="muted" style="font-size: 11px">共 {{ store.state.items.length }} 周</span>
-        <span class="muted" style="font-size: 11px">自动日报随已完成待办更新</span>
+        <span class="muted" style="font-size: 11px">自动日报随已完成待办和 Agent 工作记录更新</span>
       </div>
     </template>
   </section>

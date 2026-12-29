@@ -3,7 +3,7 @@
     <div class="page-intro">
       <div>
         <h2>每日日报</h2>
-        <p>未填写时，周汇总使用当日完成的待办；保存手写日报后优先展示。</p>
+        <p>未填写时，周汇总使用当日完成的待办及 Agent 工作记录；手写日报优先。</p>
       </div>
       <div class="date-lockup">
         <strong>{{ shortDate(selectedDate) }}</strong>
@@ -56,6 +56,12 @@
             <AppIcon name="list-checks" size="sm" />从当天计划生成草稿
           </button>
         </div>
+        <section v-if="agentContext?.draft" class="copy-preview">
+          <h3>AI 润色草稿</h3>
+          <p v-if="agentContext.draftStale" class="daily-hint">草稿生成后记录已变化，请让 Agent 重新整理。</p>
+          <pre>{{ agentContext.draft.content }}</pre>
+          <button class="btn" type="button" :disabled="!readyToEdit || saving || loading || agentLoading || agentFailed || agentContext.draftStale" @click="adoptAgentDraft">采纳到编辑区</button>
+        </section>
         <details v-if="autoReport && !savedAt" class="copy-preview">
           <summary>查看周汇总中自动生成的日报</summary>
           <pre>{{ autoReport }}</pre>
@@ -86,6 +92,23 @@
             <p class="daily-hint">这里按计划日期列出待办；周汇总的自动日报按实际完成日期生成。</p>
           </template>
         </section>
+        <section class="aside-section">
+          <p class="aside-kicker">Agent 工作记录 · MCP</p>
+          <h3>{{ agentContext?.logs.length ?? 0 }} 条</h3>
+          <p v-if="agentLoading" class="daily-hint">正在加载…</p>
+          <p v-else-if="agentFailed" class="daily-hint">加载失败，<button class="btn btn-quiet" type="button" @click="loadAgentContext">重试</button></p>
+          <p v-else-if="!agentContext?.logs.length" class="daily-hint">在设置中连接 Claude Code 或 TRAE，工作摘要会显示在这里。</p>
+          <ul v-else class="daily-todo-list agent-log-list">
+            <li v-for="log in agentContext.logs" :key="log.id">
+              <div>
+                <strong>{{ log.project }} · {{ log.source }}</strong>
+                <p>{{ log.content }}</p>
+                <button class="btn btn-quiet" type="button" :disabled="agentRemoving" @click="removeAgentLog(log.id)">移除</button>
+              </div>
+            </li>
+          </ul>
+          <RouterLink class="text-link" to="/settings">配置 MCP</RouterLink>
+        </section>
         <RouterLink class="text-link" :to="{ path: '/summary', query: { weekStart: weekStart } }">
           查看本周周报<AppIcon name="arrow-up-right" size="sm" />
         </RouterLink>
@@ -98,7 +121,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { addDays, isValidDateString, todayLocal, weekStartOf } from '../../shared/dateWeek'
-import type { TodoDTO, WeeklySummaryDTO } from '../../shared/types'
+import type { AgentDailyContextDTO, TodoDTO, WeeklySummaryDTO } from '../../shared/types'
 import { api, reportError, subscribe } from '../api/desktop'
 import { toast } from '../api/toast'
 import AppIcon from '../components/AppIcon.vue'
@@ -119,6 +142,40 @@ const loadedTodosDate = ref<string | null>(null)
 const todosLoading = ref(false)
 const todosFailed = ref(false)
 const weekSummary = ref<WeeklySummaryDTO | null>(null)
+const agentContext = ref<AgentDailyContextDTO | null>(null)
+const agentLoading = ref(false)
+const agentFailed = ref(false)
+const agentRemoving = ref(false)
+let agentRequest = 0
+
+async function loadAgentContext(): Promise<void> {
+  const date = selectedDate.value
+  const request = ++agentRequest
+  if (agentContext.value?.date !== date) agentContext.value = null
+  agentFailed.value = false
+  if (!isValidDateString(date) || date > todayLocal()) { agentLoading.value = false; return }
+  agentLoading.value = true
+  try {
+    const result = await api.getAgentContext(date)
+    if (request === agentRequest && date === selectedDate.value) agentContext.value = result
+  } catch {
+    if (request === agentRequest && date === selectedDate.value) { agentFailed.value = true; agentContext.value = null }
+  } finally { if (request === agentRequest) agentLoading.value = false }
+}
+async function removeAgentLog(id: string): Promise<void> {
+  const date = selectedDate.value
+  if (agentRemoving.value || !window.confirm('移除这条工作记录？不影响手写日报。')) return
+  agentRemoving.value = true
+  try { await api.removeAgentLog(date, id); if (date === selectedDate.value) await loadAgentContext() }
+  catch (error) { reportError(error) }
+  finally { agentRemoving.value = false }
+}
+function adoptAgentDraft(): void {
+  const context = agentContext.value
+  if (!context?.draft || context.draftStale || context.date !== selectedDate.value || !readyToEdit.value || loading.value || saving.value || agentLoading.value || agentFailed.value) return
+  if (content.value.trim() && !window.confirm('用 AI 草稿覆盖当前编辑区？保存后才会更新正式日报。')) return
+  content.value = context.draft.content
+}
 
 const weekStart = computed(() => weekStartOf(isValidDateString(selectedDate.value) ? selectedDate.value : today))
 const readyToEdit = computed(() => loadedDate.value === selectedDate.value)
@@ -215,7 +272,7 @@ async function loadWeekSummary(): Promise<void> {
 }
 
 async function loadAll(): Promise<void> {
-  await Promise.all([loadReport(), loadTodos(), loadWeekSummary()])
+  await Promise.all([loadReport(), loadTodos(), loadWeekSummary(), loadAgentContext()])
 }
 
 function selectDate(date: string): void {
@@ -294,6 +351,7 @@ const unsubscribes: Array<() => void> = []
 
 function scheduleRefresh(reloadTodos: boolean): void {
   if (reloadTodos) void loadTodos()
+  void loadAgentContext()
   if (refreshTimer) window.clearTimeout(refreshTimer)
   refreshTimer = window.setTimeout(() => { void loadWeekSummary() }, 100)
 }
@@ -416,6 +474,8 @@ onUnmounted(() => {
   font-size: 13px;
   line-height: 1.5;
 }
+.agent-log-list li p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0; }
+.agent-log-list li > div { min-width: 0; width: 100%; }
 .daily-todo-list li.done span {
   text-decoration: line-through;
   color: var(--text-muted, #6b7280);

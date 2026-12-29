@@ -93,3 +93,23 @@ UPDATE reminder_setting
 SET fire_times = '["' || fire_time || '"]'
 WHERE kind = 'reminder' AND (fire_times IS NULL OR fire_times = '[]' OR fire_times = '');
 `
+
+// v4: coding-agent receipts and reviewable drafts; never overwrite manually saved reports.
+export const SCHEMA_V4 = `
+CREATE TABLE IF NOT EXISTS agent_work_log (
+  id TEXT PRIMARY KEY,
+  report_date TEXT NOT NULL,
+  source TEXT NOT NULL,
+  project TEXT NOT NULL,
+  content TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  UNIQUE(report_date, source, project, content)
+);
+CREATE INDEX IF NOT EXISTS idx_agent_work_date ON agent_work_log(report_date);
+CREATE TABLE IF NOT EXISTS agent_daily_draft (
+  report_date TEXT PRIMARY KEY,
+  content TEXT NOT NULL,
+  revision TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+`

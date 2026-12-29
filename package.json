@@ -1,6 +1,6 @@
 {
   "name": "weekly-report-notes",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "周报便签：单机 Windows 桌面待办便签与工作日提醒",
   "main": "out/main/index.js",
   "author": "weekly-report-notes",

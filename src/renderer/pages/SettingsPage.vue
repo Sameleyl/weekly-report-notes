@@ -56,6 +56,10 @@
       </section>
 
       <section class="settings-group">
+        <McpSettingsSection />
+      </section>
+
+      <section class="settings-group">
         <ReminderRulesSection />
       </section>
 
@@ -223,7 +227,7 @@
           <div class="setting-row">
             <div class="setting-copy">
               <strong>当前版本</strong>
-              <span>单机离线运行，不发起网络请求</span>
+              <span>数据本机保存，不连接外部服务</span>
             </div>
             <span class="tag">{{ settings.appVersion }}</span>
           </div>
@@ -248,6 +252,7 @@ import { computed, onUnmounted, ref } from 'vue'
 import { DEFAULT_WIDGET_SHORTCUT } from '../../shared/shortcut'
 import { toast } from '../api/toast'
 import AppIcon from '../components/AppIcon.vue'
+import McpSettingsSection from '../components/McpSettingsSection.vue'
 import ReminderRulesSection from '../components/ReminderRulesSection.vue'
 import { useSettings } from '../stores/useSettings'
 
