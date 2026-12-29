@@ -29,6 +29,7 @@ export class TodoRepository {
   private readonly listByDateStmt
   private readonly listOpenBeforeStmt
   private readonly listByRangeStmt
+  private readonly listCompletedBetweenStmt
   private readonly listAllStmt
   private readonly listAllByStatusStmt
   private readonly updateContentStmt
@@ -50,6 +51,9 @@ export class TodoRepository {
     )
     this.listByRangeStmt = db.prepare(
       'SELECT * FROM todo WHERE todo_date >= ? AND todo_date <= ? ORDER BY todo_date ASC, created_at ASC'
+    )
+    this.listCompletedBetweenStmt = db.prepare(
+      `SELECT * FROM todo WHERE status = 'done' AND completed_at >= ? AND completed_at < ?`
     )
     this.listAllStmt = db.prepare('SELECT * FROM todo ORDER BY todo_date DESC, created_at DESC')
     this.listAllByStatusStmt = db.prepare('SELECT * FROM todo WHERE status = ? ORDER BY todo_date DESC, created_at DESC')
@@ -81,6 +85,11 @@ export class TodoRepository {
 
   listByDateRange(start: string, end: string): TodoDTO[] {
     return (this.listByRangeStmt.all(start, end) as TodoRow[]).map(toDto)
+  }
+
+  /** 按实际完成时间查询，startInclusive/endExclusive 是本机日历的时间区间。 */
+  listCompletedBetween(startInclusive: number, endExclusive: number): TodoDTO[] {
+    return (this.listCompletedBetweenStmt.all(startInclusive, endExclusive) as TodoRow[]).map(toDto)
   }
 
   listAll(status?: TodoStatus): TodoDTO[] {

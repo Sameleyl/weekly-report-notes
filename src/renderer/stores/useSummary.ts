@@ -12,18 +12,27 @@ export function useSummary(initialWeekStart?: string) {
     mondayTip: false
   })
 
+  let loadRequest = 0
+
   async function load(): Promise<void> {
+    const weekStart = state.weekStart
+    const request = ++loadRequest
     state.loading = true
     try {
-      state.summary = await api.getSummary({ weekStart: state.weekStart })
+      const summary = await api.getSummary({ weekStart })
+      if (request === loadRequest && weekStart === state.weekStart && summary.weekStart === weekStart) {
+        state.summary = summary
+      }
     } catch (error) {
-      reportError(error)
+      if (request === loadRequest) reportError(error)
     } finally {
-      state.loading = false
+      if (request === loadRequest) state.loading = false
     }
   }
 
   async function copy(date?: string): Promise<void> {
+    if (state.summary?.weekStart !== state.weekStart) return
+    if (date && !state.summary.days.some((day) => day.date === date)) return
     try {
       await api.copySummary(state.weekStart, date)
       toast.success('已复制到剪贴板')
@@ -44,7 +53,11 @@ export function useSummary(initialWeekStart?: string) {
   }
 
   function setWeekStart(weekStart: string): void {
+    if (state.weekStart === weekStart) return
+    // Query-only navigation can reuse SummaryPage; never show/copy the previous week's result.
+    state.summary = null
     state.weekStart = weekStart
+    if (refreshTimer) window.clearTimeout(refreshTimer)
     void load()
   }
 
@@ -64,10 +77,11 @@ export function useSummary(initialWeekStart?: string) {
     void load()
     void checkMondayTip()
     unsubscribes.push(subscribe('summary:changed', scheduleReload))
-    unsubscribes.push(subscribe('dailyReport:changed', scheduleReload))
+    unsubscribes.push(subscribe('todo:changed', scheduleReload))
   })
 
   onUnmounted(() => {
+    loadRequest++
     if (refreshTimer) window.clearTimeout(refreshTimer)
     unsubscribes.forEach((off) => off())
   })
@@ -93,21 +107,22 @@ export function useSummaryHistory() {
   }
 
   let refreshTimer: number | undefined
-  let unsubscribe: (() => void) | undefined
+  const unsubscribes: Array<() => void> = []
+
+  function scheduleReload(): void {
+    if (refreshTimer) window.clearTimeout(refreshTimer)
+    refreshTimer = window.setTimeout(() => { void load() }, 100)
+  }
 
   onMounted(() => {
     void load()
-    unsubscribe = subscribe('summary:changed', () => {
-      if (refreshTimer) window.clearTimeout(refreshTimer)
-      refreshTimer = window.setTimeout(() => {
-        void load()
-      }, 100)
-    })
+    unsubscribes.push(subscribe('summary:changed', scheduleReload))
+    unsubscribes.push(subscribe('todo:changed', scheduleReload))
   })
 
   onUnmounted(() => {
     if (refreshTimer) window.clearTimeout(refreshTimer)
-    unsubscribe?.()
+    unsubscribes.forEach((off) => off())
   })
 
   return { state, load }

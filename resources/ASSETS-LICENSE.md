@@ -1,14 +1,14 @@
 # 资源来源与许可说明（ASSETS-LICENSE）
 
-日期：2026-12-18
+日期：2026-12-29
 
 ## 涉及资源
 
 | 资源 | 说明 | 来源 | 许可 |
 | --- | --- | --- | --- |
-| `resources/icon.svg` | 品牌主图标矢量源（512×512，白色圆角底 + 黑色手写体 `todo` 路径 + 右下灰色圆点） | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
-| `resources/icon-small.svg` | 小尺寸简化图标矢量源（加粗笔画、更大字幅、缩小圆点） | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
-| `resources/icon.ico` | 由上述 SVG 经 `scripts/build-icon.mjs` 本地离屏渲染生成的多尺寸 ICO（16/24/32/48/64/128/256） | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
+| `resources/icon.svg` | 品牌主图标矢量源（512×512，用户选定的「周历索引」原型 C：浅蓝圆角底、深蓝日历线条及周进度选中条） | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
+| `resources/icon-small.svg` | 小尺寸简化稿（加粗日历轮廓与周进度条，简化日期格，适配 16/24/32 px） | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
+| `resources/icon.ico` | 由上述 SVG 本地渲染封装的多尺寸 ICO（16/24/32/48/64/128/256，32 位透明 PNG 帧）；可用 `npm run build:icon` 从两份源图重新生成 | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
 | `src/renderer/components/PetMascot.vue` 内联 SVG | 桌面宠物“便签小精灵”视觉形象（纯组件内联矢量，无外部图片） | 自绘原创 | 随项目 `UNLICENSED` 自有资产，可随应用分发 |
 | `src/renderer/pet-packs/default-fish/assets/peek-hand.svg` | 宠物贴边时扒着屏幕边缘的小手（参照“大肥鱼”形象的画风和配色绘制） | 为本项目绘制，配合 dsh-pet 形象使用 | 与宠物包素材一致：CC BY-NC-SA 4.0，仅限非商业使用 |
 

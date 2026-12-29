@@ -2,21 +2,21 @@
  * Imported only by the main renderer; the independent desktop pet is unchanged. */
 @font-face {
   font-family: 'LXGW WenKai App';
-  src: url('../assets/fonts/LXGWWenKai-Regular.ttf') format('truetype');
+  src: url('../assets/fonts/LXGWWenKai-Regular.woff') format('woff');
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: 'LXGW WenKai App';
-  src: url('../assets/fonts/LXGWWenKai-Medium.ttf') format('truetype');
+  src: url('../assets/fonts/LXGWWenKai-Medium.woff') format('woff');
   font-style: normal;
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
   font-family: 'Zhuque Fangsong App';
-  src: url('../assets/fonts/ZhuqueFangsong-Regular.ttf') format('truetype');
+  src: url('../assets/fonts/ZhuqueFangsong-Regular.woff') format('woff');
   font-style: normal;
   font-weight: 400;
   font-display: swap;

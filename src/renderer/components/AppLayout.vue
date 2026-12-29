@@ -1,7 +1,7 @@
 <template>
   <div class="window-root">
     <div class="window-titlebar" @dblclick="toggleMaximize">
-      <span class="window-title"><AppIcon name="square-check-big" size="sm" />周报便签</span>
+      <span class="window-title"><img class="window-app-icon" :src="smallBrandIcon" alt="" width="16" height="16" />周报便签</span>
       <div class="window-controls" @dblclick.stop>
         <button type="button" aria-label="最小化" title="最小化" @click.stop="minimize">
           <AppIcon name="minus" size="sm" />
@@ -18,7 +18,7 @@
     <div class="app-shell">
       <aside class="sidebar">
         <a class="brand" href="#/today" aria-label="周报便签首页">
-          <span class="brand-mark" aria-hidden="true"><AppIcon name="square-check-big" /></span>
+          <img class="brand-app-icon" :src="brandIcon" alt="" width="35" height="35" />
           <span>
             <span class="brand-name">周报便签</span>
             <span class="brand-sub">Weekly notes</span>
@@ -63,6 +63,8 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { api, reportError } from '../api/desktop'
 import AppIcon from './AppIcon.vue'
+import brandIcon from '../../../resources/icon.svg'
+import smallBrandIcon from '../../../resources/icon-small.svg'
 
 const route = useRoute()
 const title = computed(() => (typeof route.meta.title === 'string' ? route.meta.title : '周报便签'))
@@ -91,3 +93,7 @@ async function closeWindow(): Promise<void> {
   }
 }
 </script>
+
+<style scoped>
+.window-app-icon, .brand-app-icon { flex-shrink: 0; display: block; }
+</style>

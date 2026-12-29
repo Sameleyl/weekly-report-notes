@@ -32,5 +32,6 @@ AGENTS.md
 CLAUDE.md
 project-profile.yaml
 
-# Pinned open fonts are downloaded and verified at build time.
+# Pinned open fonts and their lossless webfont containers are generated at build time.
 src/renderer/assets/fonts/*.ttf
+src/renderer/assets/fonts/*.woff

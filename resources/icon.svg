@@ -1,23 +1,12 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!--
-  周报便签品牌图标源（512x512，主版本）
-  来源：自绘原创矢量路径（手写体 todo），未使用任何第三方字体、角色或外链资源
-  用途：scripts/build-icon.mjs 离屏渲染生成 48/64/128/256 尺寸 PNG 帧，封装 resources/icon.ico
-  许可：随项目 UNLICENSED 自有资产，可随应用分发；详见 resources/ASSETS-LICENSE.md
--->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect x="24" y="24" width="464" height="464" rx="104" fill="#ffffff" stroke="#111111" stroke-width="16"/>
-  <g fill="none" stroke="#111111" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
-    <!-- t -->
-    <path d="M104 128 C102 180 102 250 108 306 C110 334 128 348 156 340"/>
-    <path d="M62 190 C96 186 136 182 170 176"/>
-    <!-- o -->
-    <path d="M210 210 C240 206 262 228 264 262 C266 296 244 324 212 328 C180 332 156 308 154 274 C152 240 176 214 210 210 Z"/>
-    <!-- d -->
-    <path d="M372 112 C374 190 374 270 370 344"/>
-    <path d="M370 246 C360 218 334 204 306 210 C272 218 252 246 254 280 C256 314 282 338 314 334 C340 330 362 312 370 288"/>
-    <!-- o -->
-    <path d="M432 236 C454 236 470 252 470 274 C470 296 454 312 432 312 C410 312 394 296 394 274 C394 252 410 236 432 236 Z"/>
-  </g>
-  <circle cx="424" cy="424" r="26" fill="#8a8f98"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+ <title>周历索引</title>
+ <rect x="3" y="3" width="58" height="58" rx="14" fill="#E6ECFC" stroke="#C9D6F3" stroke-width="1.3"/>
+ <rect x="13.5" y="17" width="37" height="33" rx="8" fill="#FAFCFF" stroke="#2B4A84" stroke-width="2.6"/>
+ <path d="M22.5 14.5v8M41.5 14.5v8M15 27.5H49" fill="none" stroke="#2B4A84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+ <rect x="19" y="32.6" width="6" height="6" rx="1.8" fill="#7891BC"/>
+ <rect x="29" y="32.6" width="6" height="6" rx="1.8" fill="#7891BC"/>
+ <rect x="39" y="32.6" width="6" height="6" rx="1.8" fill="#7891BC"/>
+ <rect x="19" y="41.8" width="6" height="3.4" rx="1.6" fill="#9BADCA"/>
+ <rect x="28.5" y="40.8" width="17" height="5.5" rx="2.75" fill="#2468D7"/>
+
 </svg>

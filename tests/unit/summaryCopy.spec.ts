@@ -6,11 +6,11 @@ const summary: WeeklySummaryDTO = {
   weekStart: '2026-12-21',
   weekEnd: '2026-12-25',
   days: [
-    { date: '2026-12-21', content: '周一日报内容', updatedAt: 1 },
-    { date: '2026-12-22', content: null, updatedAt: null },
-    { date: '2026-12-23', content: '周三日报内容', updatedAt: 2 },
-    { date: '2026-12-24', content: null, updatedAt: null },
-    { date: '2026-12-25', content: '周五日报内容', updatedAt: 3 }
+    { date: '2026-12-21', source: 'manual', content: '周一日报内容', updatedAt: 1 },
+    { date: '2026-12-22', source: null, content: null, updatedAt: null },
+    { date: '2026-12-23', source: 'manual', content: '周三日报内容', updatedAt: 2 },
+    { date: '2026-12-24', source: null, content: null, updatedAt: null },
+    { date: '2026-12-25', source: 'manual', content: '周五日报内容', updatedAt: 3 }
   ],
   reportCount: 3,
   updatedAt: 3
@@ -30,7 +30,7 @@ describe('buildSummaryCopyText', () => {
   it('整周没有日报输出（无）', () => {
     const empty: WeeklySummaryDTO = {
       ...summary,
-      days: summary.days.map((day) => ({ date: day.date, content: null, updatedAt: null })),
+      days: summary.days.map((day) => ({ date: day.date, source: null, content: null, updatedAt: null })),
       reportCount: 0,
       updatedAt: 0
     }

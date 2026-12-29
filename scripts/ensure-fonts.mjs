@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { inflateRawSync } from 'node:zlib'
+import { encodeWoff, matchesWoff } from './woff.mjs'
 
 const directory = fileURLToPath(new URL('../src/renderer/assets/fonts/', import.meta.url))
 const upstream = [
@@ -52,23 +53,33 @@ const tmp = mkdtempSync(join(tmpdir(), 'weekly-report-fonts-'))
 try {
   for (const font of upstream) {
     const destination = join(directory, font.name)
-    if (existsSync(destination) && sha256(readFileSync(destination)) === font.sha) {
+    let bytes = existsSync(destination) ? readFileSync(destination) : null
+    if (bytes && sha256(bytes) === font.sha) {
       console.log('Verified cached font:', font.name)
-      continue
+    } else {
+      const download = join(tmp, 'font-download')
+      console.log('Downloading pinned font:', font.name)
+      execFileSync(process.platform === 'win32' ? 'curl.exe' : 'curl',
+        ['--fail', '--location', '--retry', '2', '--max-time', '180', '--output', download, font.url],
+        { stdio: 'inherit' })
+      bytes = readFileSync(download)
+      if (font.archiveSha) {
+        if (sha256(bytes) !== font.archiveSha) throw new Error('Unexpected font archive checksum: ' + font.name)
+        bytes = readSingleFontZip(bytes, font.name)
+      }
+      if (sha256(bytes) !== font.sha) throw new Error('Unexpected font checksum: ' + font.name)
+      writeFileSync(destination, bytes)
+      console.log('Verified downloaded font:', font.name)
     }
-    const download = join(tmp, 'font-download')
-    console.log('Downloading pinned font:', font.name)
-    execFileSync(process.platform === 'win32' ? 'curl.exe' : 'curl',
-      ['--fail', '--location', '--retry', '2', '--max-time', '180', '--output', download, font.url],
-      { stdio: 'inherit' })
-    let bytes = readFileSync(download)
-    if (font.archiveSha) {
-      if (sha256(bytes) !== font.archiveSha) throw new Error('Unexpected font archive checksum: ' + font.name)
-      bytes = readSingleFontZip(bytes, font.name)
-    }
-    if (sha256(bytes) !== font.sha) throw new Error('Unexpected font checksum: ' + font.name)
-    writeFileSync(destination, bytes)
-    console.log('Verified downloaded font:', font.name)
+    const webName = font.name.replace(/\.ttf$/, '.woff')
+    const webPath = join(directory, webName)
+    if (existsSync(webPath) && matchesWoff(bytes, readFileSync(webPath))) continue
+
+    // CSS-only web font. Do not register as a system font or ship the TTF cache.
+    const woff = encodeWoff(bytes)
+    if (!matchesWoff(bytes, woff)) throw new Error('Packing changed the original font: ' + font.name)
+    writeFileSync(webPath, woff)
+    console.log('Packed lossless web font:', webName, `(${bytes.length} → ${woff.length} bytes)`)
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true })

@@ -147,7 +147,7 @@ function init(): void {
   const todoService = new TodoService(todoRepo, summaryRepo, broadcast)
   const payloadService = new ReminderPayloadService(todoRepo, holidays)
   const dailyReportService = new DailyReportService(dailyReportRepo, broadcast)
-  const summaryService = new SummaryService(dailyReportRepo, broadcast)
+  const summaryService = new SummaryService(dailyReportRepo, todoRepo, broadcast)
   const summaryCopy = new SummaryCopyService(summaryService, (text) => clipboard.writeText(text))
 
   ensureDefaultAutoLaunch(settingRepo)

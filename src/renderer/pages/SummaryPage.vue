@@ -1,7 +1,7 @@
 <template>
   <section>
     <div v-if="store.state.mondayTip" class="banner">
-      <span>上周还没有日报汇总。写一份每日日报后，周汇总会自动根据历史日报生成周报。</span>
+      <span>上周暂无日报。保存手写日报，或完成待办后，周汇总会自动更新。</span>
       <button class="btn btn-quiet" type="button" @click="store.state.mondayTip = false">知道了</button>
     </div>
 
@@ -15,7 +15,7 @@
         <RouterLink class="text-link" to="/history"><AppIcon name="arrow-left" size="sm" />全部历史汇总</RouterLink>
         <div class="summary-actions">
           <RouterLink class="btn" :to="{ path: '/daily', query: { date: selectedDay } }">
-            <AppIcon name="pencil" size="sm" />{{ selectedReport ? '编辑当日日报' : '去写当日日报' }}
+            <AppIcon name="pencil" size="sm" />{{ selectedReport?.source === 'manual' ? '编辑当日日报' : '去写当日日报' }}
           </RouterLink>
           <button class="btn" type="button" @click="store.copy(selectedDay)">
             <AppIcon name="copy" size="sm" />复制当日日报
@@ -34,7 +34,7 @@
           <h2>{{ shortDate(selectedDay) }} {{ weekdayLabel(selectedDay) }}</h2>
           <p>
             {{ shortDate(store.state.summary.weekStart) }} — {{ shortDate(weekEnd) }} ·
-            本周共 {{ store.state.summary.reportCount }} 篇日报，周报根据历史日报自动汇总
+            本周共 {{ store.state.summary.reportCount }} 篇日报 · 手写优先，未写则使用当天完成的待办
           </p>
         </div>
         <div class="generated-stamp">
@@ -50,7 +50,7 @@
             v-for="day in rulerDays"
             :key="day.date"
             class="ruler-day"
-            :class="{ 'has-work': day.hasReport, 'is-future': day.future, 'is-selected': selectedDay === day.date }"
+            :class="{ 'has-work': day.source !== null, 'is-future': day.future, 'is-selected': selectedDay === day.date }"
             role="button"
             tabindex="0"
             :aria-pressed="selectedDay === day.date"
@@ -60,7 +60,7 @@
           >
             <div>
               <strong>{{ day.label }}</strong>
-              <span>{{ day.short }} · {{ day.hasReport ? '已写日报' : '未写' }}</span>
+              <span>{{ day.short }} · {{ sourceLabel(day.source) }}</span>
             </div>
           </div>
         </aside>
@@ -69,19 +69,19 @@
           <div class="day-filter-bar">
             <span>当前查看：{{ shortDate(selectedDay) }} {{ weekdayLabel(selectedDay) }}</span>
             <RouterLink class="text-link" :to="{ path: '/daily', query: { date: selectedDay } }">
-              {{ selectedReport ? '编辑这篇日报' : '去写这篇日报' }}<AppIcon name="arrow-up-right" size="sm" />
+              {{ selectedReport?.source === 'manual' ? '编辑这篇日报' : '去写这篇日报' }}<AppIcon name="arrow-up-right" size="sm" />
             </RouterLink>
           </div>
 
           <section class="summary-group">
             <div class="summary-group-head">
               <h3>当日日报</h3>
-              <span class="count-badge">{{ selectedReport ? '已填写' : '未填写' }}</span>
+              <span class="count-badge">{{ sourceLabel(selectedReport?.source ?? null) }}</span>
             </div>
-            <article v-if="selectedReport" class="daily-report-body">{{ selectedReport }}</article>
+            <article v-if="selectedReport?.content" class="daily-report-body">{{ selectedReport.content }}</article>
             <div v-else class="inline-empty">
               <strong>这一天还没有日报</strong>
-              <span>每日日报由你手动整理填写，周汇总会按历史日报自动生成周报。</span>
+              <span>这一天没有已保存的日报，也没有已完成的待办。</span>
             </div>
           </section>
 
@@ -98,14 +98,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { addDays, currentWeekStart, todayLocal } from '../../shared/dateWeek'
+import { addDays, currentWeekStart, isMonday, isValidDateString, todayLocal } from '../../shared/dateWeek'
+import type { WeeklySummaryDayDTO } from '../../shared/types'
 import AppIcon from '../components/AppIcon.vue'
 import { useSummary } from '../stores/useSummary'
 import { formatDateTime, isoWeekNumber, shortDate, weekdayLabel } from '../utils/format'
 
 const route = useRoute()
-const initialWeekStart = typeof route.query.weekStart === 'string' ? route.query.weekStart : undefined
-const store = useSummary(initialWeekStart)
+function resolveWeekStart(value: unknown): string {
+  return isValidDateString(value) && isMonday(value) ? value : currentWeekStart()
+}
+const store = useSummary(resolveWeekStart(route.query.weekStart))
+watch(() => route.query.weekStart, value => {
+  store.setWeekStart(resolveWeekStart(value))
+})
 
 const isCurrentWeek = computed(() => store.state.weekStart === currentWeekStart())
 const weekEnd = computed(() => addDays(store.state.weekStart, 4))
@@ -130,8 +136,12 @@ watch(
 const selectedReport = computed(() => {
   const summary = store.state.summary
   if (!summary) return null
-  return summary.days.find((day) => day.date === selectedDay.value)?.content ?? null
+  return summary.days.find((day) => day.date === selectedDay.value) ?? null
 })
+
+function sourceLabel(source: WeeklySummaryDayDTO['source']): string {
+  return source === 'manual' ? '已填写' : source === 'auto' ? '自动生成' : '未填写'
+}
 
 function selectDay(date: string): void {
   selectedDay.value = date
@@ -147,12 +157,12 @@ const rulerDays = computed(() => {
   const summary = store.state.summary
   return Array.from({ length: 5 }, (_, index) => {
     const date = addDays(store.state.weekStart, index)
-    const hasReport = !!summary?.days.find((day) => day.date === date)?.content
+    const source = summary?.days.find((day) => day.date === date)?.source ?? null
     return {
       date,
       label: weekdayLabel(date),
       short: shortDate(date),
-      hasReport,
+      source,
       future: isCurrentWeek.value && date > todayLocal()
     }
   })

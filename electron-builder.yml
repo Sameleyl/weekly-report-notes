@@ -14,6 +14,10 @@ files:
   - resources/**
   - package.json
   - '!**/*.map'
+  # This package targets Windows x64 and uses the included N-API prebuild.
+  # Retain the SQLite JS loader, license and win32-x64.node.
+  - '!node_modules/better-sqlite3/{src,deps,build}{,/**}'
+  - '!node_modules/better-sqlite3/prebuilds/{darwin-*,linux-*,linuxmusl-*,win32-arm64}.node'
 
 asar: true
 
@@ -28,6 +32,12 @@ extraResources:
     to: icon.ico
 
 win:
+  # UI is Chinese; keep Chromium's mainland/Taiwan translations and its English fallback.
+  # This only prunes Chromium translations, not ICU or characters in the bundled fonts.
+  electronLanguages:
+    - en-US
+    - zh-CN
+    - zh-TW
   target:
     - target: nsis
       arch:

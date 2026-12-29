@@ -56,8 +56,10 @@ export class TodoService {
   setStatus(input: { id: string; completed: boolean }): TodoDTO {
     const existing = this.todos.getById(input.id)
     if (!existing) throw new AppError(ERROR_CODES.NOT_FOUND_001)
-    const now = this.clock()
     const status: TodoStatus = input.completed ? 'done' : 'open'
+    // 重复同一状态不是新的完成动作，保留首次完成的实际日期。
+    if (existing.status === status) return existing
+    const now = this.clock()
     const completedAt = input.completed ? now : null
     this.todos.setStatus(input.id, status, completedAt, now)
     this.broadcast('todo:changed', { reason: 'status', todoId: input.id })

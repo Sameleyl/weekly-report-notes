@@ -36,6 +36,8 @@ export interface DailyReportRangeInput {
 
 export interface WeeklySummaryDayDTO {
   date: string
+  /** 自动日报由已完成待办派生，不保存为手写日报。 */
+  source: 'manual' | 'auto' | null
   content: string | null
   updatedAt: number | null
 }

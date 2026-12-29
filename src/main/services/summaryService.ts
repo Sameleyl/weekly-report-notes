@@ -2,8 +2,11 @@ import { AppError, ERROR_CODES } from '../../shared/errors'
 import {
   addDays,
   currentWeekStart,
+  formatLocalDate,
   isValidDateString,
   isMonday,
+  isWeekend,
+  parseDateParts,
   weekEndOf,
   weekStartOf
 } from '../../shared/dateWeek'
@@ -11,44 +14,68 @@ import type {
   DailyReportDTO,
   SummaryGenerationType,
   SummaryMetaDTO,
+  TodoDTO,
   WeeklySummaryDTO,
   WeeklySummaryDayDTO
 } from '../../shared/types'
 import type { DailyReportRepository } from '../repositories/dailyReportRepository'
+import type { TodoRepository } from '../repositories/todoRepository'
 import type { BroadcastFn } from './broadcast'
 
 const WEEK_DAY_COUNT = 5
 
-function toDayMap(reports: DailyReportDTO[]): Map<string, DailyReportDTO> {
-  const map = new Map<string, DailyReportDTO>()
-  for (const report of reports) map.set(report.date, report)
-  return map
+type CompletedTodoDTO = TodoDTO & { completedAt: number }
+type CompletedTodoSource = Pick<TodoRepository, 'listCompletedBetween' | 'listAll'>
+
+function localDayStart(date: string): number {
+  const parts = parseDateParts(date)
+  if (!parts) throw new Error(`非法日期：${date}`)
+  return new Date(parts.year, parts.month - 1, parts.day).getTime()
 }
 
-function buildWeekDays(weekStart: string, reports: DailyReportDTO[]): WeeklySummaryDayDTO[] {
-  const byDate = toDayMap(reports)
-  return Array.from({ length: WEEK_DAY_COUNT }, (_, index) => {
-    const date = addDays(weekStart, index)
-    const report = byDate.get(date)
-    return {
+function hasCompletion(todo: TodoDTO): todo is CompletedTodoDTO {
+  return todo.status === 'done' && todo.completedAt !== null
+}
+
+function collectDays(reports: DailyReportDTO[], todos: TodoDTO[]): Map<string, WeeklySummaryDayDTO> {
+  const days = new Map<string, WeeklySummaryDayDTO>()
+  for (const report of reports) {
+    if (!report.content.trim() || isWeekend(report.date)) continue
+    days.set(report.date, { date: report.date, source: 'manual', content: report.content, updatedAt: report.updatedAt })
+  }
+  const byCompletionDate = new Map<string, CompletedTodoDTO[]>()
+  for (const todo of todos) {
+    if (!hasCompletion(todo)) continue
+    const date = formatLocalDate(new Date(todo.completedAt))
+    if (days.has(date) || isWeekend(date)) continue
+    const bucket = byCompletionDate.get(date)
+    if (bucket) bucket.push(todo)
+    else byCompletionDate.set(date, [todo])
+  }
+  for (const [date, items] of byCompletionDate) {
+    items.sort((a, b) => a.completedAt - b.completedAt || a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+    days.set(date, {
       date,
-      content: report?.content ?? null,
-      updatedAt: report?.updatedAt ?? null
-    }
-  })
+      source: 'auto',
+      content: ['已完成：', ...items.map((item, index) => `${index + 1}. ${item.content}`)].join('\n'),
+      updatedAt: items.reduce((max, item) => Math.max(max, item.updatedAt), 0)
+    })
+  }
+  return days
 }
 
-/** 周汇总：根据周一至周五的历史每日日报聚合展示与复制，不再依赖待办。 */
+/** 周一至周五按日聚合；未保存日报时按实际完成日期生成只读回退内容。 */
 export class SummaryService {
   constructor(
     private readonly reports: DailyReportRepository,
+    private readonly todos: CompletedTodoSource,
     private readonly broadcast: BroadcastFn,
     private readonly clock: () => number = Date.now
   ) {}
 
   /**
    * 触发一次周汇总刷新（定时任务/托盘手动触发）。
-   * 汇总内容实时派生自日报，这里只做参数校验并广播刷新事件。
+   * 汇总内容实时派生自手写日报和已完成待办，不写入日报表。
    */
   generate(weekStartInput: string | undefined, _trigger?: SummaryGenerationType): WeeklySummaryDTO {
     const weekStart = this.resolveWeekStart(weekStartInput)
@@ -65,21 +92,23 @@ export class SummaryService {
   }
 
   list(): SummaryMetaDTO[] {
-    const groups = new Map<string, DailyReportDTO[]>()
-    for (const report of this.reports.listAll()) {
-      const weekStart = weekStartOf(report.date)
-      const bucket = groups.get(weekStart)
-      if (bucket) bucket.push(report)
-      else groups.set(weekStart, [report])
+    const weeks = new Map<string, SummaryMetaDTO>()
+    for (const day of collectDays(this.reports.listAll(), this.todos.listAll('done')).values()) {
+      const weekStart = weekStartOf(day.date)
+      const week = weeks.get(weekStart)
+      if (week) {
+        week.reportCount++
+        week.updatedAt = Math.max(week.updatedAt, day.updatedAt ?? 0)
+      } else {
+        weeks.set(weekStart, {
+          weekStart,
+          weekEnd: weekEndOf(weekStart),
+          reportCount: 1,
+          updatedAt: day.updatedAt ?? 0
+        })
+      }
     }
-    return [...groups.entries()]
-      .map(([weekStart, reports]) => ({
-        weekStart,
-        weekEnd: weekEndOf(weekStart),
-        reportCount: reports.length,
-        updatedAt: reports.reduce((max, report) => Math.max(max, report.updatedAt), 0)
-      }))
-      .sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1))
+    return [...weeks.values()].sort((a, b) => b.weekStart.localeCompare(a.weekStart))
   }
 
   private resolveWeekStart(input?: string): string {
@@ -93,13 +122,18 @@ export class SummaryService {
   private buildSummary(weekStart: string): WeeklySummaryDTO {
     const weekEnd = weekEndOf(weekStart)
     const reports = this.reports.listRange(weekStart, weekEnd)
-    const days = buildWeekDays(weekStart, reports)
+    const todos = this.todos.listCompletedBetween(localDayStart(weekStart), localDayStart(addDays(weekEnd, 1)))
+    const byDate = collectDays(reports, todos)
+    const days = Array.from({ length: WEEK_DAY_COUNT }, (_, index): WeeklySummaryDayDTO => {
+      const date = addDays(weekStart, index)
+      return byDate.get(date) ?? { date, source: null, content: null, updatedAt: null }
+    })
     return {
       weekStart,
       weekEnd,
       days,
       reportCount: days.filter((day) => day.content !== null).length,
-      updatedAt: reports.reduce((max, report) => Math.max(max, report.updatedAt), 0)
+      updatedAt: days.reduce((max, day) => Math.max(max, day.updatedAt ?? 0), 0)
     }
   }
 }
